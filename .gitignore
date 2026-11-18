@@ -1,0 +1,8 @@
+.local/
+node_modules/
+backups/
+dist/
+/PLAN.md
+/REVIEW.md
+/DESIGN.md
+/artwork/
