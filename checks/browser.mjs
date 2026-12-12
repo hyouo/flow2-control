@@ -178,11 +178,27 @@ try {
   }
   await qOffline('#undo-key').click();
   await qOffline('#matrix-view').click();
+  await qOffline('#search').fill('Page');
+  await qOffline('#search').press('ArrowDown');
+  assert.equal(await qOffline('#catalog button:focus').getAttribute('data-code'), String(0x4b));
+  await offline.keyboard.press('Escape');
+  assert.ok(await qOffline('#search:focus').isVisible());
+  assert.equal(await qOffline('#search').inputValue(), 'Page');
+  await qOffline('#clear-search').click();
+  assert.ok(await qOffline('#search:focus').isVisible());
+  assert.equal(await qOffline('#search').inputValue(), '');
+  assert.equal(await qOffline('#draft-mapping').textContent(), '');
   await qOffline('#search').fill('PgDn');
   await qOffline('#search').press('Enter');
   assert.equal(await qOffline('#draft-mapping').textContent(),'Page Down');
   await qOffline('#search').press('Escape');
+  await qOffline('#undo').click();
+  assert.match(await qOffline('#edit-feedback').innerText(), /Ins → Insert/);
+  assert.equal(await qOffline('#notice').isVisible(), false);
+  await qOffline('#redo').click();
+  assert.match(await qOffline('#edit-feedback').innerText(), /Ins → Page Down/);
   await qOffline('#keyboard [data-position="0,13"]').hover();
+  assert.equal(await qOffline('#edit-feedback').isVisible(), false);
   assert.equal(await qOffline('#key-hex').textContent(),'0x004E');
   await offline.mouse.move(0,0);
   await capture(offline,'matrix');
@@ -331,6 +347,9 @@ try {
   assert.ok(await el('#search').evaluate(e => e === document.activeElement));
   await ui.keyboard.press('Escape');
   assert.ok(await el('#keyboard [data-position="0,1"]').evaluate(e => e === document.activeElement));
+  await el('#keyboard [data-position="5,1"]').hover();
+  await ui.mouse.move(0,0);
+  assert.match(await el('#stage-hint-text').textContent(), /^F1\b/);
   await ui.setViewportSize({width:1366,height:768});
   const headerBox = await el('.topbar').boundingBox();
   const stageBox = await el('#device-stage').boundingBox();
@@ -398,7 +417,8 @@ try {
   assert.ok(await ins.locator('.key-face').evaluate(e => e.scrollWidth <= e.clientWidth));
   await el('#undo-key').click();
   await el('#system-layer').selectOption('mac');
-  for (const [position, legend] of [['5,1','⌥'], ['5,2','⌘'], ['5,9','R⌘'], ['5,11','R⌥']]) {
+  assert.equal(await ui.evaluate(() => Boolean(document.activeViewTransition)), false, 'reduced motion must switch systems directly');
+  for (const [position, legend] of [['4,0','⇧'], ['4,12','R⇧'], ['5,1','⌥'], ['5,2','⌘'], ['5,9','R⌘'], ['5,11','R⌥']]) {
     const key = el('#keyboard [data-position="' + position + '"]');
     assert.equal(await key.locator('.key-face').textContent(), legend);
     assert.equal(await key.locator('.key-physical').count(), 0);
@@ -419,6 +439,32 @@ try {
   await el('[data-layer="3"]').click();
   const fn = el('#keyboard [data-position="5,10"]');
   await fn.click();
+  await ui.emulateMedia({ reducedMotion: 'no-preference' });
+  const boardBeforeSwitch = await el('#layout-preview').boundingBox();
+  for (const [system, direction, layer] of [['mac', 1, 1], ['windows', -1, 3]]) {
+    const [outgoing, incoming] = await el('#system-layer').evaluate(async (menu, system) => {
+      menu.value = system;
+      menu.dispatchEvent(new Event('change'));
+      const transition = document.activeViewTransition;
+      await transition.ready;
+      for (const animation of document.getAnimations()) {
+        if (animation.effect.pseudoElement?.endsWith('(keyboard)')) {
+          animation.currentTime = animation.effect.getTiming().duration / 3;
+        }
+      }
+      const offsets = ['old', 'new'].map(side => {
+        const style = getComputedStyle(document.documentElement, '::view-transition-' + side + '(keyboard)');
+        return new DOMMatrix(style.transform).m41;
+      });
+      await transition.finished;
+      return offsets;
+    }, system);
+    assert.ok(outgoing * direction < 0 && incoming * direction > 0, 'incorrect keyboard slide direction for ' + system);
+    assert.deepEqual(await el('#layout-preview').boundingBox(), boardBeforeSwitch);
+    assert.equal(await el('#layers [aria-pressed="true"]').getAttribute('data-layer'), String(layer));
+    assert.equal(await fn.getAttribute('aria-pressed'), 'true');
+  }
+  await ui.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await fn.locator('.key-face').textContent(),'Fn');
   assert.match(await el('#original-mapping').textContent(),/沿用基础层.*Windows · Fn/);
   assert.equal(await el('#raw-code').inputValue(),'0x0001');
@@ -453,6 +499,14 @@ try {
   assert.ok(await el('#catalog button').first().evaluate(e => e === document.activeElement));
   await ui.keyboard.press('Enter');
   assert.equal(await el('#draft-mapping').textContent(),'Home');
+  await ui.keyboard.press('Control+z');
+  assert.equal(await el('#draft-mapping').textContent(),'');
+  assert.equal(await el('#catalog button:focus').getAttribute('data-code'), String(0x4a));
+  await ui.keyboard.press('Control+Shift+z');
+  assert.equal(await el('#draft-mapping').textContent(),'Home');
+  assert.equal(await el('#catalog button:focus').getAttribute('aria-pressed'), 'true');
+  await ui.keyboard.press('Escape');
+  assert.equal(await el('#search:focus').inputValue(), 'Home');
   assert.equal(await el('#keyboard [data-position="0,14"] .key-face').textContent(),'M1');
   assert.match(await el('#keyboard [data-position="0,14"]').getAttribute('title'), /Copy selection to clipboard/);
   await capture(ui,'keymap-1440');

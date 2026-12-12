@@ -1,4 +1,4 @@
-import { shortFaces, assignmentChoices } from './catalog.js';
+import { shortFaces, assignmentChoices, macModifiers } from './catalog.js';
 import { tr, currentLanguage, setLanguage, prepareText } from './locale.js';
 import { VERSION } from './release.js';
 import { Flow2Keyboard, FLOW2, isFlow2, sameLighting } from './via.js';
@@ -153,7 +153,7 @@ function mappingAt(maps, layer, index, names) {
   return { code, effective, inherited, name, description };
 }
 function physicalLabel(key, layer = state.layer) {
-  if (systemName(layer) === 'mac') return ({ LCtrl: '⌃', LWin: '⌥', LAlt: '⌘', RAlt: 'R⌘', RCtrl: 'R⌥' })[key.physical] || key.physical;
+  if (systemName(layer) === 'mac') return ({ LCtrl: '⌃', LShift: '⇧', RShift: 'R⇧', LWin: '⌥', LAlt: '⌘', RAlt: 'R⌘', RCtrl: 'R⌥' })[key.physical] || key.physical;
   return key.physical;
 }
 function macroName(slot) { return state.macroNames[slot] || tr`宏 ${slot + 1}`; }
@@ -163,8 +163,16 @@ function layerName(index) {
   return (state.draft?.length || 6) === 6 ? tr(names[index]) : tr`层 ${index}`;
 }
 
+function draftKeySummary({ layer, index }, includeLayer) {
+  const key = state.keys.find(item => item.index === index);
+  if (!key) return '';
+  const prefix = includeLayer ? layerName(layer) + ' · ' : '';
+  return prefix + physicalLabel(key, layer) + ' → ' + mappingAt(state.draft, layer, index, state.macroNames).description;
+}
+
 function showView(name, opener) {
   const changed = state.view !== name;
+  if (changed && state.view === 'keymap') document.activeViewTransition?.skipTransition();
   $('advanced-layers').open = false;
   if (state.recording && name !== 'macros') stopRecording();
   if (state.testing && name !== 'test') stopTesting();
@@ -281,9 +289,8 @@ function renderSavebar(keys, count, hardware, locked) {
   $('save-subtitle').textContent = count ? tr('草稿自动保留在本机 · 保存后写入键盘') : '';
   if (mixed) $('save-subtitle').textContent = tr`写入键盘 ${hardware} 项 · 本机宏名称 ${count - hardware} 项`;
   if (count === 1 && keys.length === 1) {
-    const [change] = keys;
-    const item = state.keys.find((key) => key.index === change.index);
-    if (item) $('save-subtitle').textContent = layerName(change.layer) + ' · ' + physicalLabel(item, change.layer) + ' → ' + mappingAt(state.draft, change.layer, item.index, state.macroNames).description;
+    const summary = draftKeySummary(keys[0], true);
+    if (summary) $('save-subtitle').textContent = summary;
   }
   if (showReadback) {
     const { layer, index, physical } = state.savedKey;
@@ -328,6 +335,10 @@ function renderStageTools(keys, editing, editable, locked) {
 }
 
 function showKeyInfo(key) {
+  if (!key && document.activeElement?.matches('#keyboard .key:focus-visible')) {
+    key = state.keys.find(item => item.position === document.activeElement.dataset.position);
+  }
+  if (key) $('edit-feedback').textContent = '';
   if (!state.matrix) {
     const hint = $('stage-hint-text');
     if (!state.draft) hint.textContent = tr('点按任意键帽即可试用');
@@ -490,6 +501,13 @@ function keyIcon(name) {
 }
 function printLegend(face, label) {
   face.textContent = printedLegends[label] ?? label;
+  const macSymbol = /^R?[⌃⇧⌥⌘]$/.test(label);
+  face.classList.toggle('mac-symbol', macSymbol);
+  if (macSymbol && label.startsWith('R')) {
+    const side = document.createElement('small');
+    side.textContent = 'R';
+    face.replaceChildren(side, label.slice(1));
+  }
   if (Object.hasOwn(shiftedSymbols, label)) {
     const shifted = document.createElement('span');
     shifted.className = 'key-shifted';
@@ -499,6 +517,7 @@ function printLegend(face, label) {
   if (Object.hasOwn(printedIcons, label)) face.append(keyIcon(printedIcons[label]));
 }
 function renderKeyboard() {
+  $('edit-feedback').textContent = '';
   const matrix = state.matrix && state.view === 'keymap';
   $('keyboard').classList.toggle('matrix', matrix);
   $('key-readout').hidden = !matrix;
@@ -532,6 +551,24 @@ function renderKeyboard() {
     button.title = mapping ? physical + ' · ' + mapping.description + ' · ' + hexCode(mapping.code) : state.baseline ? physical : physical + ' · ' + tr('试用编辑器');
     button.setAttribute('aria-label', (matrix ? key.position + ' · ' : '') + button.title + (changed ? ' · ' + tr(state.demo ? '预览' : '待写入') : ''));
   }
+}
+function switchSystem(system) {
+  const layer = (system === 'mac' ? 0 : 2) + (state.layer < 4 ? state.layer % 2 : 0);
+  if (state.layer >= 4 || !document.startViewTransition ||
+      !CSS.supports('selector(:active-view-transition-type(to-mac))') ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    switchLayer(layer);
+    return;
+  }
+  // View transition snapshots live above the scroll container and its toolbar.
+  const { top, bottom } = $('view-scroll').getBoundingClientRect();
+  const surface = $('key-surface');
+  const inset = surface.scrollWidth > surface.clientWidth ? surface.getBoundingClientRect().left : 0;
+  document.documentElement.style.setProperty('--keyboard-clip', `inset(${top}px ${inset}px ${innerHeight - bottom}px)`);
+  document.startViewTransition({
+    types: [system === 'mac' ? 'to-mac' : 'to-windows'],
+    update: () => switchLayer(layer),
+  });
 }
 function switchLayer(layer) {
   state.layer = layer;
@@ -599,11 +636,15 @@ function syncEditor() {
   modifierInputs.forEach((input) => { input.checked = Boolean(mods.mask & Number(input.value)); });
   $('modifier-side').value = mods.side;
   if (chordChanged) renderCatalog();
-  const mac = systemName() === 'mac';
-  $('alt-label').textContent = mac ? '⌥' : 'Alt';
-  $('meta-label').textContent = mac ? '⌘' : 'Win';
-  const macroMods = document.querySelectorAll('.macro-modifiers label span');
-  if (macroMods.length) { macroMods[0].textContent = mac ? '⌥' : 'Alt'; macroMods[1].textContent = mac ? '⌘' : 'Win'; }
+  for (const group of document.querySelectorAll('.modifier-options, .macro-modifiers')) {
+    group.querySelectorAll('label').forEach((label, index) => {
+      const symbol = formatKeycode(0xe0 + index, systemName());
+      const name = systemName() === 'mac' ? macModifiers[index] : symbol;
+      label.querySelector('span').textContent = symbol;
+      label.querySelector('input').setAttribute('aria-label', name);
+      label.title = name;
+    });
+  }
 }
 function showMapping(element, mapping) {
   const { description, effective } = mapping;
@@ -678,10 +719,12 @@ function renderCatalog() {
   const selected = state.draft?.[state.layer]?.[state.selected?.index];
   if (!state.matrix) showKeyInfo();
   $('catalog').classList.toggle('common', !searching && state.kind === 'key' && group === '常用');
-  $('catalog').classList.toggle('search-results', searching || macroSlots);
+  const macKeys = !searching && state.kind === 'key' && group === '修饰键' && systemName() === 'mac';
+  $('catalog').classList.toggle('search-results', searching || macroSlots || macKeys);
+  $('catalog').classList.toggle('modifier-keys', macKeys);
   $('catalog').classList.toggle('chord-results', searching && chords && Boolean(mask));
   $('modifier-fieldset').hidden = !chords;
-  $('catalog-filter').hidden = state.kind !== 'key' || searching;
+  $('catalog-filter').hidden = state.kind !== 'key' || Boolean($('search').value);
   $('catalog-filter').classList.toggle('is-filtered', group !== '常用' && group !== '全部');
   $('filter-title').textContent = tr(group === '常用' ? '常用动作' : group);
   $('category').title = tr('键位分类') + ' · ' + tr(group === '常用' ? '常用动作' : group);
@@ -1444,12 +1487,26 @@ function restoreDraft() {
   } catch (error) { notice(error.message, 'error'); }
 }
 
+let feedbackTimer;
 function travelHistory(direction) {
   if (!editable()) return;
   const value = direction === 'undo' ? history.undo() : history.redo();
   if (!value) return;
+  const inline = state.view === 'keymap' && state.assigningMacro === null;
+  const edits = inline ? diffKeymaps(state.draft, value.keymaps) : [];
+  const focusedCode = document.activeElement?.closest('.catalog-key')?.dataset.code;
   setDraft(value); persistDraft(); render(); renderCatalog(); syncEditor();
-  notice(direction === 'undo' ? tr('已撤销上一步编辑。') : tr('已重做上一步编辑。'));
+  if (focusedCode) ($('catalog').querySelector(`[data-code="${focusedCode}"]`) || $('search')).focus();
+  if (!inline) {
+    notice(direction === 'undo' ? tr('已撤销上一步编辑。') : tr('已重做上一步编辑。'));
+    return;
+  }
+  const feedback = $('edit-feedback');
+  const action = direction === 'undo' ? tr('已撤销') : tr('已重做');
+  const summary = edits.length === 1 && draftKeySummary(edits[0], edits[0].layer !== state.layer);
+  feedback.textContent = summary ? action + ' · ' + summary : action;
+  clearTimeout(feedbackTimer);
+  feedbackTimer = setTimeout(() => { feedback.textContent = ''; }, 2000);
 }
 function openShortcut() {
   if (!editable() || !state.selected) return;
@@ -1605,6 +1662,12 @@ function submitChanges() {
 $('save').addEventListener('click', submitChanges);
 $('discard').addEventListener('click', () => { if (!editable()) return; state.draft = cloneKeymaps(state.baseline); finishEdit(); notice(tr('已撤销未保存的键位修改。')); });
 $('search').addEventListener('input', renderCatalog);
+function clearSearch() {
+  $('search').value = '';
+  renderCatalog();
+  $('search').focus({ preventScroll: true });
+}
+$('clear-search').addEventListener('click', clearSearch);
 $('search').addEventListener('keydown', (event) => {
   if (event.isComposing || !['ArrowDown', 'Enter'].includes(event.key)) return;
   const first = $('catalog').querySelector('button:enabled');
@@ -1805,7 +1868,7 @@ document.addEventListener('keydown', (event) => {
   if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   if (event.code === 'KeyZ' || event.code === 'KeyY') { event.preventDefault(); travelHistory(event.code === 'KeyY' || event.shiftKey ? 'redo' : 'undo'); }
 });
-$('system-layer').addEventListener('change', () => switchLayer(($('system-layer').value === 'mac' ? 0 : 2) + (state.layer < 4 ? state.layer % 2 : 0)));
+$('system-layer').addEventListener('change', event => switchSystem(event.target.value));
 document.querySelectorAll('[data-kind]').forEach((button) => button.addEventListener('click', () => {
   if (state.kind === button.dataset.kind) return;
   state.kind = button.dataset.kind; $('search').value = ''; syncEditor(); renderCatalog();
@@ -1831,10 +1894,9 @@ $('close-inspector').addEventListener('click', closeInspector);
 $('inspector').addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || event.isComposing) return;
   event.preventDefault();
-  if (event.target === $('search') && $('search').value) {
-    $('search').value = '';
-    renderCatalog();
-  } else closeInspector();
+  if (event.target.closest('#catalog') && $('search').value) $('search').focus();
+  else if ((event.target === $('search') || event.target === $('clear-search')) && $('search').value) clearSearch();
+  else closeInspector();
 });
 $('test-saved-key').addEventListener('click', () => {
   if (!state.savedKey) return;
