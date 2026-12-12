@@ -25,7 +25,9 @@ const state = {
   testEvents: [], testSequence: '', testStarted: null, testMode: null, testStored: false, testTarget: null, lastTestKey: '',
 };
 const buttons = new Map();
+const keyFaces = new Map();
 const testCaps = new Map();
+const testLabels = new Map();
 let touchOpener;
 const modifierInputs = [...document.querySelectorAll('input[name="modifier"]')];
 let session;
@@ -94,7 +96,9 @@ function log(message) {
 function setBusy(value, message = '') {
   state.busy = value;
   document.body.classList.toggle('busy', value);
-  $('connection-dot').className = `dot ${value ? 'busy' : state.demo ? 'demo' : state.connected ? 'online' : ''}`;
+  const status = value ? 'busy' : state.demo ? 'demo' : state.connected ? 'online' : '';
+  $('connection-dot').className = 'dot ' + status;
+  $('device-stage').classList.toggle('online', status === 'online');
   $('connection-label').textContent = value ? message || tr('处理中') : state.demo ? tr('试用中 · 不写入键盘') : state.connected ? tr('USB 已连接') : tr('USB 未连接');
   renderControls();
 }
@@ -517,6 +521,7 @@ function printLegend(face, label) {
   if (Object.hasOwn(printedIcons, label)) face.append(keyIcon(printedIcons[label]));
 }
 function renderKeyboard() {
+  if (choicePreview.isConnected) choicePreview.remove();
   $('edit-feedback').textContent = '';
   const matrix = state.matrix && state.view === 'keymap';
   $('keyboard').classList.toggle('matrix', matrix);
@@ -528,28 +533,35 @@ function renderKeyboard() {
     const mapping = maps ? mappingAt(maps, state.layer, key.index, state.macroNames) : null;
     const physical = physicalLabel(key);
     const label = mapping ? keycapLabel(key, mapping.effective, mapping.name) : physical;
-    const face = document.createElement('span');
-    face.className = 'key-face';
-    const assigned = Boolean(mapping) && label !== (shortFaces[physical] || physical);
-    if (assigned) drawFace(face, mapping.effective, label);
-    else printLegend(face, physical);
-    button.replaceChildren(face);
-    if (assigned) {
-      const tag = document.createElement('span'); tag.className = 'key-physical'; tag.textContent = physical;
-      button.append(tag);
+    const previous = keyFaces.get(key.position);
+    if (!previous || previous.physical !== physical || previous.label !== label || previous.code !== mapping?.effective) {
+      const face = document.createElement('span');
+      face.className = 'key-face';
+      const assigned = Boolean(mapping) && label !== (shortFaces[physical] || physical);
+      if (assigned) drawFace(face, mapping.effective, label);
+      else printLegend(face, physical);
+      button.replaceChildren(face);
+      if (assigned) {
+        const tag = document.createElement('span'); tag.className = 'key-physical'; tag.textContent = physical;
+        button.append(tag);
+      }
+      button.classList.toggle('has-assignment', assigned);
+      face.classList.toggle('long-legend', assigned && !face.classList.contains('chord-face') && label.length >= 5);
+      keyFaces.set(key.position, { physical, label, code: mapping?.effective });
     }
     const selected = Boolean(mapping) && state.selected?.position === key.position;
     const changed = Boolean(mapping) && mapping.code !== state.baseline[state.layer][key.index];
-    button.classList.toggle('has-assignment', assigned);
-    face.classList.toggle('long-legend', assigned && !face.classList.contains('chord-face') && label.length >= 5);
     button.classList.toggle('is-selected', selected);
     button.classList.toggle('is-changed', changed);
     button.classList.toggle('is-inherited', Boolean(mapping?.inherited));
     button.classList.toggle('is-gesture', state.view === 'touch' && ((state.gesture !== 'volume' && key.physical === 'Fn') || (state.gesture === 'toggle' && key.physical === 'Space')));
-    button.setAttribute('aria-pressed', String(selected));
-    button.tabIndex = key === (state.selected || state.keys[0]) ? 0 : -1;
-    button.title = mapping ? physical + ' · ' + mapping.description + ' · ' + hexCode(mapping.code) : state.baseline ? physical : physical + ' · ' + tr('试用编辑器');
-    button.setAttribute('aria-label', (matrix ? key.position + ' · ' : '') + button.title + (changed ? ' · ' + tr(state.demo ? '预览' : '待写入') : ''));
+    if (button.ariaPressed !== String(selected)) button.ariaPressed = String(selected);
+    const tabIndex = key === (state.selected || state.keys[0]) ? 0 : -1;
+    if (button.tabIndex !== tabIndex) button.tabIndex = tabIndex;
+    const title = mapping ? physical + ' · ' + mapping.description + ' · ' + hexCode(mapping.code) : state.baseline ? physical : physical + ' · ' + tr('试用编辑器');
+    const description = (matrix ? key.position + ' · ' : '') + title + (changed ? ' · ' + tr(state.demo ? '预览' : '待写入') : '');
+    if (button.title !== title) button.title = title;
+    if (button.ariaLabel !== description) button.ariaLabel = description;
   }
 }
 function switchSystem(system) {
@@ -734,10 +746,13 @@ function renderCatalog() {
     system: systemName(), macroNames: state.macroNames, kind: state.kind,
     group, selected, query, mask, side,
   }, describeCode);
+  const canAssign = editable() && state.selected !== null;
   const results = choices.map(({ code, label, detail, baseLabel }) => {
     const button = document.createElement('button');
     button.className = 'catalog-key';
     button.dataset.code = String(code);
+    button.disabled = !canAssign;
+    button.setAttribute('aria-pressed', String(code === selected));
     button.textContent = baseLabel || label;
     if (baseLabel) button.setAttribute('aria-label', label);
     button.title = label + ' · ' + hexCode(code);
@@ -762,7 +777,6 @@ function renderCatalog() {
   }
   $('catalog').replaceChildren(...results);
   $('action-choices').scrollTop = 0;
-  renderControls();
 }
 
 function lightingLabel(light) {
@@ -772,10 +786,11 @@ function lightingLabel(light) {
 
 function renderLighting() {
   const light = state.lightDraft;
-  document.querySelectorAll('#light-keyboard .key-face').forEach((face, index) => {
-    const label = physicalLabel(state.keys[index]);
-    printLegend(face, label);
-  });
+  const board = $('light-keyboard');
+  if (board.dataset.system !== systemName()) {
+    board.querySelectorAll('.key-face').forEach((face, index) => printLegend(face, physicalLabel(state.keys[index])));
+    board.dataset.system = systemName();
+  }
   const status = $('light-status');
   if (!light) status.textContent = tr(state.connected ? '当前连接未提供背光设置。' : '连接后读取当前设置。');
   else if (state.demo) {
@@ -905,6 +920,7 @@ function renderMacros() {
   $('macro-memory').textContent = '';
   if (!decoded) {
     $('macro-timeline').replaceChildren();
+    $('insert-end').onclick = null;
     $('macro-meter').hidden = true;
     $('macro-status').textContent = state.macroError || tr(editing ? '当前连接未提供宏存储。' : '试用录制和分配按键，或通过 USB 读取键盘中的宏。');
     return;
@@ -921,10 +937,9 @@ function renderMacroSummary(actions, changed) {
   $('macro-meter').max = state.macroDraft.length - 1;
   $('macro-meter').value = used;
   if (state.macroStep >= actions.length) state.macroStep = -1;
-  $('insert-position').textContent = state.macroStep < 0 ? tr('添加到末尾') : tr`插入到第 ${state.macroStep + 1} 步之后`;
+  renderInsertPosition();
   $('clear-macro').disabled = !actions.length;
   $('undo-macro').disabled = !changed || Boolean(state.macroBase.at(-1));
-  $('insert-end').hidden = state.macroStep < 0;
   const editing = hasEditor();
   const status = state.demo ? '预览' : changed ? '待保存' : editing ? '已同步' : '上次读取';
   const delay = actions.reduce((sum, a) => a.type === 'delay' ? sum + a.value : sum, 0);
@@ -932,8 +947,23 @@ function renderMacroSummary(actions, changed) {
   $('macro-status').textContent = actions.length || !editing ? summary.filter(Boolean).join(' · ') : tr('此宏为空。添加动作或开始录制。');
 }
 
+function renderInsertPosition() {
+  $('insert-position').textContent = state.macroStep < 0 ? tr('添加到末尾') : tr`插入到第 ${state.macroStep + 1} 步之后`;
+  $('insert-end').hidden = state.macroStep < 0;
+}
+
 function renderMacroTimeline(actions, editing) {
-  $('macro-timeline').replaceChildren(...actions.map((action, index) => {
+  const timeline = $('macro-timeline');
+  function selectStep(index) {
+    if (!editable()) return;
+    const previous = state.macroStep;
+    state.macroStep = index;
+    renderInsertPosition();
+    for (const step of [previous, index]) {
+      if (step >= 0) timeline.children[step].replaceWith(renderStep(actions[step], step));
+    }
+  }
+  function renderStep(action, index) {
     const row = document.createElement('li');
     row.dataset.action = action.type;
     const selected = editing && index === state.macroStep;
@@ -945,7 +975,7 @@ function renderMacroTimeline(actions, editing) {
       number.title = tr('选择插入位置');
       number.setAttribute('aria-label', tr`在第 ${index + 1} 步之后插入`);
       number.setAttribute('aria-pressed', String(selected));
-      number.addEventListener('click', () => { state.macroStep = selected ? -1 : index; renderMacros(); renderControls(); });
+      number.addEventListener('click', () => selectStep(selected ? -1 : index));
     }
     const type = document.createElement('span');
     type.className = 'step-type';
@@ -954,7 +984,7 @@ function renderMacroTimeline(actions, editing) {
       const summary = document.createElement(editing ? 'button' : 'span');
       summary.className = 'step-summary';
       summary.textContent = action.type === 'text' ? action.value : action.type === 'delay' ? action.value + ' ms' : describeCode(action.value);
-      if (editing) summary.addEventListener('click', () => { state.macroStep = index; renderMacros(); renderControls(); });
+      if (editing) summary.addEventListener('click', () => selectStep(index));
       row.append(number, type, summary); return row;
     }
     let value;
@@ -1004,7 +1034,9 @@ function renderMacroTimeline(actions, editing) {
     }
     row.append(number, type, value, actionsCell);
     return row;
-  }));
+  }
+  $('insert-end').onclick = () => selectStep(-1);
+  timeline.replaceChildren(...actions.map(renderStep));
 }
 
 function startRecording() {
@@ -1549,8 +1581,29 @@ function physicalTestPrompt({ layer, index, physical }) {
   const prompt = tr`请按实体 ${physical}`;
   return layer === 0 || layer === 2 ? prompt : layerName(layer) + ' · ' + prompt;
 }
-function renderTester() {
-  for (const cap of testCaps.values()) cap.className = 'test-cap';
+function renderTestKey(code) {
+  const count = state.tested.get(code);
+  if (!count) return;
+  let key = testLabels.get(code);
+  if (!key) {
+    key = document.createElement('span');
+    key.className = 'tested-key';
+    key.title = code;
+    testLabels.set(code, key);
+    $('test-keys').append(key);
+  }
+  const held = state.heldKeys.has(code);
+  key.classList.toggle('is-held', held);
+  const mapped = eventKeycode(code);
+  if (mapped) {
+    const label = formatKeycode(mapped);
+    const cap = testCaps.get(label) ?? testCaps.get(shortFaces[label]);
+    if (cap) cap.className = held ? 'test-cap is-held' : 'test-cap was-tested';
+  }
+  key.textContent = `${mapped ? formatKeycode(mapped, /Mac/.test(navigator.platform || '') ? 'mac' : 'windows') : code} · ${count}`;
+}
+
+function renderTester(changedCode) {
   $('test-total').textContent = state.testTotal;
   $('test-unique').textContent = state.tested.size;
   $('test-held').textContent = state.heldKeys.size;
@@ -1559,6 +1612,11 @@ function renderTester() {
   $('test-events').textContent = state.testEvents.slice(-50).map((entry) => `${entry.time}  ${entry.type === 'keydown' ? tr('按下') : tr('松开')}  ${entry.code}  ${entry.key}${entry.repeat ? tr('（重复）') : ''}`).join('\n');
   $('test-mode').disabled = Boolean(state.testStarted && !state.testStored);
   $('test-save-run').disabled = state.testStored || !state.testEvents.length;
+  $('last-key').textContent = state.lastTestKey === ' ' ? tr('空格') : state.lastTestKey || '—';
+  if (changedCode) {
+    renderTestKey(changedCode);
+    return;
+  }
   $('test-prompt').hidden = !state.testTarget;
   if (state.testTarget) {
     const { layer, physical } = state.testTarget;
@@ -1567,29 +1625,18 @@ function renderTester() {
   const paused = Boolean(state.testStarted) && !state.testing && !state.testStored;
   const full = !state.testStored && state.testEvents.length >= 500;
   $('test-status').textContent = tr(state.testing ? '正在接收按键' : state.testStored ? '本轮已保存' : paused ? '测试已停止' : '等待开始');
-  $('last-key').textContent = state.lastTestKey === ' ' ? tr('空格') : state.lastTestKey || '—';
   $('test-help').hidden = state.testStored;
   $('test-help').textContent = tr(state.testing ? '按 Esc 或离开测试区域即可结束。' : full ? '保存本轮记录或清空记录后可开始下一轮。' : paused ? '选择「继续测试」可接着记录本轮按键。' : '选择「开始测试」，再按实体键盘。');
   $('test-toggle').textContent = tr(state.testing ? '结束测试' : paused && !full ? '继续测试' : '开始测试');
   $('test-toggle').disabled = !state.testing && full;
   $('test-area').classList.toggle('is-active', state.testing);
   $('test-area').setAttribute('aria-label', state.testing ? tr('按键测试区域，按 Esc 结束') : tr('按键测试区域'));
-  $('test-keys').replaceChildren(...[...state.tested].map(([code, count]) => {
-    const key = document.createElement('span'); key.className = 'tested-key';
-    key.classList.toggle('is-held', state.heldKeys.has(code));
-    const mapped = eventKeycode(code);
-    if (mapped) {
-      const label = formatKeycode(mapped);
-      const cap = testCaps.get(label) ?? testCaps.get(shortFaces[label]);
-      if (cap) cap.className = state.heldKeys.has(code) ? 'test-cap is-held' : 'test-cap was-tested';
-    }
-    key.textContent = `${mapped ? formatKeycode(mapped, /Mac/.test(navigator.platform || '') ? 'mac' : 'windows') : code} · ${count}`;
-    key.title = code;
-    return key;
-  }));
+  for (const cap of testCaps.values()) cap.className = 'test-cap';
+  for (const code of state.tested.keys()) renderTestKey(code);
 }
 function clearRun() {
   state.testing = false; state.tested.clear(); state.heldKeys.clear();
+  testLabels.clear(); $('test-keys').replaceChildren();
   state.testPeak = state.testTotal = 0; state.testEvents = []; state.testSequence = '';
   state.testStarted = state.testMode = null; state.testStored = false; state.lastTestKey = '';
   $('test-run-status').textContent = '';
@@ -1602,7 +1649,10 @@ function startTesting() {
   }
   state.testing = true; renderTester(); $('test-area').focus();
 }
-function stopTesting() { state.testing = false; state.heldKeys.clear(); renderTester(); }
+function stopTesting() {
+  if (!state.testing) return;
+  state.testing = false; state.heldKeys.clear(); renderTester();
+}
 function captureTest(event) {
   if (!state.testing) return;
   event.preventDefault(); event.stopPropagation();
@@ -1621,7 +1671,7 @@ function captureTest(event) {
     $('test-run-status').textContent = tr('本轮已记录 500 个事件，请保存记录后清空，再开始下一轮。');
     return;
   }
-  renderTester();
+  renderTester(code);
 }
 
 function saveTestRun() {
@@ -1777,7 +1827,6 @@ $('assign-macro').addEventListener('click', () => {
 });
 $('cancel-assignment').addEventListener('click', () => { state.assigningMacro = null; renderControls(); });
 $('macro-key').replaceChildren(...macroKeyOptions());
-$('insert-end').addEventListener('click', () => { state.macroStep = -1; renderMacros(); renderControls(); });
 $('macro-name').addEventListener('change', () => {
   if (!editable()) return;
   const slot = state.macroSlot;

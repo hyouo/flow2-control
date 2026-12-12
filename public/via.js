@@ -128,17 +128,17 @@ export class Flow2Keyboard {
 
   async readKeymaps(onProgress = () => {}) {
     const cellCount = FLOW2.rows * FLOW2.cols;
-    const result = [];
-    for (let layer = 0; layer < this.layerCount; layer += 1) {
-      const bytes = new Uint8Array(cellCount * 2);
-      for (let offset = 0; offset < bytes.length; offset += BUFFER_CHUNK) {
-        const size = Math.min(BUFFER_CHUNK, bytes.length - offset);
-        const address = layer * bytes.length + offset;
-        const response = await this.transport.request(COMMAND.GET_BUFFER, [...word(address), size]);
-        bytes.set(response.subarray(4, 4 + size), offset);
+    const total = this.layerCount * cellCount * 2;
+    const result = Array.from({ length: this.layerCount }, () => []);
+    // VIA exposes all layers as one buffer. A report can span a layer boundary.
+    let layer = 0;
+    for (let offset = 0; offset < total; offset += BUFFER_CHUNK) {
+      const size = Math.min(BUFFER_CHUNK, total - offset);
+      const response = await this.transport.request(COMMAND.GET_BUFFER, [...word(offset), size]);
+      for (let i = 4; i < 4 + size; i += 2) {
+        result[layer].push((response[i] << 8) | response[i + 1]);
+        if (result[layer].length === cellCount) onProgress(++layer, this.layerCount);
       }
-      result.push(Array.from({ length: cellCount }, (_, index) => (bytes[index * 2] << 8) | bytes[index * 2 + 1]));
-      onProgress(layer + 1, this.layerCount);
     }
     return result;
   }
