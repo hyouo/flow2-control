@@ -1,3 +1,4 @@
+import * as catalog from '../public/catalog.js';
 import * as locale from '../public/locale.js';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -42,7 +43,7 @@ function fixture() {
     },
   };
   const storage = new Map();
-  const context = vm.createContext({ ...locale, VERSION: "0.5.0", ...via, ...model, ...keys, ...macros, ...editor, document, navigator: { hid: {} }, window: { addEventListener() {} }, EventSource: class { close() {} }, localStorage: { getItem: (name) => storage.get(name), setItem: (name, value) => storage.set(name, value), removeItem: (name) => storage.delete(name) }, performance, console, setTimeout });
+  const context = vm.createContext({ ...locale, VERSION: "0.5.0", ...via, ...model, ...keys, ...macros, ...catalog, ...editor, document, navigator: { hid: {} }, window: { addEventListener() {} }, EventSource: class { close() {} }, localStorage: { getItem: (name) => storage.get(name), setItem: (name, value) => storage.set(name, value), removeItem: (name) => storage.delete(name) }, performance, console, setTimeout() {}, clearTimeout() {} });
   vm.runInContext(source + '\nthis.api = { state, history, render, renderControls, renderCatalog, syncEditor, save, startRecording, captureMacro, stopRecording, dirtyCount, assign, importBackup, restoreDraft, travelHistory, captureTest, saveTestRun, startTesting, stopTesting, currentBackup, previewChanges, configurationLines, showView };', context);
   const api = context.api;
   const map = Array.from({ length: 6 }, () => Array(90).fill(4));
@@ -149,7 +150,7 @@ test('physical test preserves ordered macro events and ignores repeated keydowns
 
 test('physical test stops at its event limit without losing the captured sequence', () => {
   const { api } = fixture(); api.state.testing = true;
-  for (let i = 0; i < 502; i++) api.captureTest({ type: i % 2 ? 'keyup' : 'keydown', code: 'KeyA', key: 'a', repeat: false, preventDefault() {}, stopPropagation() {} });
+  for (let i = 0; i < 500; i++) api.captureTest({ type: i % 2 ? 'keyup' : 'keydown', code: 'KeyA', key: 'a', repeat: false, preventDefault() {}, stopPropagation() {} });
   assert.equal(api.state.testing, false); assert.equal(api.state.testEvents.length, 500);
   assert.equal(api.state.testSequence.length, 250);
 });

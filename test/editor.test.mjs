@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { copyConfiguration, EditHistory, rebaseConfiguration, macroBindings } from '../public/editor.js';
-import { MacroRecorder, decodeMacros, replaceMacro, replaceActionKey, encodeActions } from '../public/macros.js';
+import { MacroRecorder, decodeMacros, replaceMacro, replaceActionKey, encodeActions, macroUsage } from '../public/macros.js';
 import { keycodeModifiers, withModifiers, keyCatalog } from '../public/keycodes.js';
 import { makeBackup, readBackup } from '../public/model.js';
 
@@ -69,6 +69,51 @@ test('recording uses fixed delays and ignores repeats and unmatched releases', (
   const recorder = new MacroRecorder(config().macros, 16, 0, { delayMode: 'fixed', fixedDelay: 80 });
   recorder.record(4, false, 0); recorder.record(4, true, 1); recorder.record(4, true, 4); recorder.record(4, false, 1000);
   assert.deepEqual(recorder.finish(), [{ type: 'down', value: 4 }, { type: 'delay', value: 80 }, { type: 'up', value: 4 }]);
+});
+
+test('recording appends split delays only when the entire event fits alongside other slots', () => {
+  for (const capacity of [23, 24]) {
+    let bytes = replaceMacro(Array(capacity).fill(0), 2, 0, [{ type: 'text', value: 'abc' }]);
+    bytes = replaceMacro(bytes, 2, 1, [{ type: 'text', value: 'x' }]);
+    const recorder = new MacroRecorder(bytes, 2, 1);
+    assert.equal(recorder.record(4, true, 0), true);
+    assert.equal(recorder.record(4, false, 10000), capacity === 24);
+    const actions = recorder.finish();
+    assert.deepEqual(actions, [
+      { type: 'text', value: 'x' }, { type: 'down', value: 4 },
+      ...(capacity === 24 ? [{ type: 'delay', value: 9999 }, { type: 'delay', value: 1 }] : []),
+      { type: 'up', value: 4 },
+    ]);
+    const updated = replaceMacro(bytes, 2, 1, actions);
+    assert.equal(updated.at(-1), 0);
+    assert.equal(recorder.used, macroUsage(updated, 2));
+    assert.deepEqual(decodeMacros(updated, 2)[0], [{ type: 'text', value: 'abc' }]);
+  }
+});
+
+test('a full macro can release every held key in reverse order without a delay', () => {
+  const bytes = Array(14).fill(0);
+  const recorder = new MacroRecorder(bytes, 1, 0, { delayMode: 'none' });
+  assert.equal(recorder.record(224, true, 0), true);
+  assert.equal(recorder.record(5, true, 1), true);
+  assert.equal(recorder.used, 13);
+  assert.equal(recorder.record(6, true, 2), false);
+  const stopped = recorder.finish();
+  assert.deepEqual(stopped.slice(-2), [{ type: 'up', value: 5 }, { type: 'up', value: 224 }]);
+  assert.equal(recorder.record(5, false, 3), true);
+  assert.equal(recorder.record(224, false, 4), true);
+  assert.deepEqual(recorder.finish(), stopped);
+  assert.equal(recorder.used, macroUsage(replaceMacro(bytes, 1, 0, stopped), 1));
+});
+
+test('recovery rejects a merged macro overflow without overwriting newly recorded slots', () => {
+  const before = { ...config(), macros: Array(12).fill(0) };
+  const draft = copyConfiguration(before);
+  const actual = copyConfiguration(before);
+  draft.macros = replaceMacro(before.macros, 2, 0, [{ type: 'text', value: 'draft' }]);
+  actual.macros = replaceMacro(before.macros, 2, 1, [{ type: 'text', value: 'other' }]);
+  assert.throws(() => rebaseConfiguration(before, draft, actual, 2), /空间不足/);
+  assert.deepEqual(decodeMacros(actual.macros, 2), [[], [{ type: 'text', value: 'other' }]]);
 });
 
 test('changing a paired key updates its release and prevents conflicting holds', () => {

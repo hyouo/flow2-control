@@ -34,6 +34,13 @@ test('rejects overflowing memory, unsupported text and stuck modifiers', () => {
   assert.throws(() => decodeMacros(Array(32).fill(1), 16), /不完整/);
 });
 
+test('editing one slot leaves unsupported firmware actions in other slots intact', () => {
+  const bytes = [1, 5, 80, 0, 0, 0, 0, 0, 0];
+  const updated = replaceMacro(bytes, 2, 1, [{ type: 'tap', value: 4 }]);
+  assert.deepEqual(updated, [1, 5, 80, 0, 1, 1, 4, 0, 0]);
+  assert.deepEqual(changedMacros(bytes, updated, 2), [1]);
+});
+
 test('full backup retains macros and lighting and imports version-one keymaps', () => {
   const keymaps = Array.from({ length: 6 }, () => Array(90).fill(1));
   const macros = replaceMacro(empty(), 16, 0, [{ type: 'text', value: 'test' }]);

@@ -2,17 +2,33 @@
 
 [Open the configurator](https://hyouo.github.io/flow2-control/) · [Remap your first key](../README.en.md#configure-a-key) · [中文](guide.md)
 
+## Select and search
+
+With the keyboard disconnected, click a key or choose **Try the editor** to practice on a sample layout. You can view and export existing profiles. Demo edits disappear when you exit. Exit the demo and connect over USB to configure the hardware.
+
+On desktop, select **Ins** and hover over **Home** in the action list. The diagram previews **Ins → Home**. Move away to dismiss the preview or click to update the draft. In **Matrix** mode the diagram shows coordinates and keycodes instead.
+
+On narrow screens, the entire keyboard fits by default. Tap **Zoom in** to bring the selected key into view and swipe horizontally to pan. Tap **Fit keyboard** to return to the overview.
+
+Select **Matrix** below the keyboard to show the zero-based row and column on each key. Hover over **Ins** to see `R0 · C13`. When connected or in the demo, the status bar also shows the current layer’s keycode. Remapping **Ins** to **Home** changes the draft value to `0x004A`.
+
+On desktop, press Tab to focus the keyboard diagram, use the arrow keys to pick a key and press Enter to search. Try **Bksp**, **PgDn**, **ArrowLeft**, **Copy** or **0x004A**. Press Enter to use the first match or press ↓ to browse results with the arrow keys. Press Esc to clear the search.
+
 ## Copy with one key
 
-For a copy shortcut, select a key under **Key assignments**, choose **Copy** and click **Save to keyboard**.
+For a copy shortcut, select a key under **Keymap**, choose **Copy** and click **Save to keyboard**.
+
+For another shortcut, select a key and choose **Capture chord**. Press and release the shortcut, then press Enter to apply. If your system intercepts it, open **Chords** to set it manually. For example, select **Ctrl** and **Shift**, then click **K** in the list to assign **Ctrl+Shift+K**.
 
 To play back a sequence with one key, record it as a **macro**. The example below uses **Ctrl+C** on Windows to show how recording works.
 
-1. Open **Macros**, select an empty slot such as M1 and click **Record and append**.
+1. Open **Macros**, select an empty slot such as M1, choose **No delay** and click **Record and append**.
 2. Press and release **Ctrl+C** in the recording area, then click **Stop recording**. The timeline shows each key press and release.
 3. Click **Assign to key →**, choose the key that will run the macro, then click **Save to keyboard**.
 
 ![Arrows mark slot M1, Record and append and Assign to key in the macro editor.](images/macro-en.png)
+
+An unnamed slot shows its action count. Select a step number to insert an action after it. Editing or deleting a key press also updates its release. When you record with actual or fixed intervals, the sequence shows the total wait time.
 
 ## Restore a key
 
@@ -31,6 +47,8 @@ Open **Backlight**, choose a brightness level and a steady or breathing effect, 
 ## Keep a profile or move it to another computer
 
 The keyboard stores one active configuration. Your browser keeps your other named profiles, macro names and unfinished edits. On your first visit to **Profiles**, click **View navigation sample** to explore a profile without a keyboard.
+
+If only macro names have changed, click **Save in this browser**. When a draft also changes keys, macro actions or lighting, the footer counts onboard changes and local names separately. Choose **Review changes** before saving. After an interrupted write, reconnect over USB, choose **Restore draft**, review the changes and save again. You can also load the pre-write snapshot.
 
 To move saved settings, open **Profiles** and click **Export backup**. To include pending edits, use **Export profile** in the **Export draft** row. Connect the keyboard on the other computer, click **Choose file**, review the changes and save them to the keyboard.
 
