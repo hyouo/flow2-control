@@ -8,6 +8,7 @@ FLOW2 Control 以 FLOW 2 84 实物为配置入口。键位、宏、背光和触�
 | --- | --- |
 | [Apple 布局](https://developer.apple.com/design/human-interface-guidelines/layout) · [按钮](https://developer.apple.com/design/human-interface-guidelines/buttons) | 设备、设置和操作分区对齐。未连接时突出 USB 配置，编辑后突出保存，辅助操作保持低对比度。 |
 | [Apple 界面材质](https://developer.apple.com/videos/play/wwdc2025/219/) · [动效](https://developer.apple.com/design/human-interface-guidelines/motion) | 半透明材质用于导航、浮层和保存栏，编辑区使用实色。选中背景随操作滑动，键盘位置保持稳定。 |
+| [Apple 焦点与选择](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection/) · [搜索框](https://developer.apple.com/design/human-interface-guidelines/search-fields) | 搜索时用 ↵ 标出按回车会应用的候选项，用勾号标出当前映射。按 Esc 从候选项回到搜索框，再按一次清空搜索。 |
 | [Logi Options+](https://gaming.logitech.com/en-gb/discover/a/options-plus-guide) | 直接在设备图上选键，悬停候选动作时在目标键旁预览结果。 |
 | [Logitech G HUB 按键分配](https://support.logi.com/hc/en-sg/articles/22045914815895-How-do-I-remap-keys-on-my-gaming-keyboard-using-G-HUB) | 先点实体键，再分配动作。编辑面板并列显示键盘读值和草稿，组合键支持直接录入与手选修饰键。 |
 | [Keychron Launcher 操作指南](https://www.keychron.com/blogs/news/keychron-launcher-guide) | 键盘下方按用途浏览动作。键帽、宏列表和分配面板共用 M1 至 M16 槽号，按名称或槽号都能定位。 |
@@ -28,7 +29,9 @@ FLOW2 Control 以 FLOW 2 84 实物为配置入口。键位、宏、背光和触�
 
 桌面上把指针移到键帽或用方向键移动焦点，键盘下方会显示完整映射。「矩阵坐标」按 OE927 的物理位置映射逐键标出行列。例如，第一行的 `PrtSc` 对应矩阵的 `3,12`。鼠标悬停或用方向键移动焦点时，状态栏跟随显示实体键和坐标。已连接或试用时，状态栏另列当前层的草稿键码，包括透明键的 `0x0001`。
 
-键位页按电脑系统选取初始层。系统与基础/Fn 层分别选择，切换时保留实体位置。服务层 4、5 放在高级入口。查看层与键盘系统模式分别呈现。macOS 快捷键使用 ⌘、⌥ 符号，差异预览按每条修改的所属层显示。
+键位页按电脑系统选取初始层。从 Windows 切到 macOS 时，整把键盘向左滑出，macOS 键盘从右侧滑入。切回时方向相反。切换保留基础或 Fn 层、选中的实体键和放大后的横向位置。单独切换基础和 Fn 层、查看服务层或开启「减少动态效果」时，键位直接更新。
+
+服务层 4、5 放在高级入口。查看层与键盘系统模式分别呈现。macOS 快捷键使用 ⌘、⌥ 符号，差异预览按每条修改的所属层显示。
 
 Fn 层中，透明键按同系统基础层的映射显示，键面短虚线标出继承关系。基础层在草稿中改键后，Fn 层预览同步更新。选键详情显示继承来源，自定义键码框保留板载值 `0x0001`。服务层的有效下层取决于当时激活的层，界面显示透明标记。媒体动作使用图标，未识别的原厂动作在键面显示 OEM，详情保留完整 16 位键码。
 
@@ -39,6 +42,8 @@ Fn 层中，透明键按同系统基础层的映射显示，键面短虚线标�
 触控条面板显示 OE927 的完整右侧，外壳材质跟随工作台外观。图左是键盘前沿，图右是后沿。六枚矮键帽共用同一个模型的正侧面，键帽之间留出窄缝。黑色触控条嵌在铝壳侧壁，后方露出 USB-C 接口。手势提示放在机身下方。[洛斐 FLOW 2 84 官方侧视图](https://www.lofree.co/cdn/shop/files/Flow284_White_PI04.png?v=1752239285) · [OE927 手册的接口位置图](https://cdn.shopify.com/s/files/1/2779/9046/files/Flow2_84_UserManual.pdf?v=1792140117)
 
 桌面编辑面板左边分行显示实体位置、当前值和待写入值。在常规键位视图，鼠标悬停或用方向键聚焦候选动作即可在目标键旁预览，点击或按 Enter 才会更改草稿。右边的「按键」「组合键」「宏」固定在工具栏内，搜索框末端的筛选按钮用于浏览按键分类。常用分类包含导航、编辑、复制、粘贴和当前按键。搜索接受中英文动作名、键帽缩写、方向键代码和十六进制键码，完整匹配排在前面。修饰键固定在工具栏下方，候选结果单独滚动。窄屏上工具栏固定在编辑面板顶部，当前映射和待写入值放在底部，便于保存前核对。
+
+macOS 层的键帽、组合键和宏编辑器统一使用 ⌃、⇧、⌥、⌘。修饰键列表标出左右侧，搜索也接受 Control、Shift、Option、Command 和 Return。
 
 「直接按组合键」位于动作类型旁边，按 Enter 应用，Esc 取消。勾选修饰键后，候选区只列基本键。搜索、悬停预览和读屏名称保留完整组合键。键帽分两行显示修饰键和基本键。宏可按名称或 M1 至 M16 的槽号搜索。「分配按键」固定在绑定列表右侧。点击后，在键盘上点选目标或取消，离开键位页即结束本次分配。
 

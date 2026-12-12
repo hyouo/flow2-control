@@ -134,6 +134,7 @@
             <svg aria-hidden="true"><use href="#icon-matrix"/></svg><span>矩阵坐标</span>
           </button>
           <div class="stage-legend">
+            <span id="edit-feedback" role="status"></span>
             <span id="stage-hint"><svg aria-hidden="true"><use href="#icon-pointer"/></svg><span id="stage-hint-text">点按任意键帽即可试用</span></span>
             <span id="inherit-legend" hidden><i></i>沿用基础层</span>
             <span id="dirty-legend" hidden><i></i><span id="dirty-caption">待写入</span></span>
@@ -164,6 +165,7 @@
                   </div>
                   <div class="search-field">
                     <svg aria-hidden="true"><use href="#icon-search"/></svg><input id="search" type="search" placeholder="搜索按键或动作" aria-label="搜索按键或动作">
+                    <button id="clear-search" type="button" aria-label="清除搜索"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
                     <label id="catalog-filter" class="catalog-filter">
                       <svg aria-hidden="true"><use href="#icon-filter"/></svg><span id="filter-title"></span>
                       <select id="category" aria-label="键位分类"><option value="常用">常用动作</option><option value="全部">全部</option><option>字母数字</option><option>编辑导航</option><option>符号</option><option>功能键</option><option>修饰键</option><option>媒体灯光</option><option>快捷键</option><option>层切换</option><option>特殊</option></select>
@@ -173,7 +175,7 @@
                 <fieldset id="modifier-fieldset" class="modifier-fieldset" disabled hidden>
                   <legend>先选修饰键，再选基本键</legend>
                   <div class="chord-controls">
-                    <div class="modifier-options"><label><input type="checkbox" name="modifier" value="1">Ctrl</label><label><input type="checkbox" name="modifier" value="2">Shift</label><label><input type="checkbox" name="modifier" value="4"><span id="alt-label">Alt</span></label><label><input type="checkbox" name="modifier" value="8"><span id="meta-label">Win</span></label></div>
+                    <div class="modifier-options"><label><input type="checkbox" name="modifier" value="1"><span>Ctrl</span></label><label><input type="checkbox" name="modifier" value="2"><span>Shift</span></label><label><input type="checkbox" name="modifier" value="4"><span>Alt</span></label><label><input type="checkbox" name="modifier" value="8"><span>Win</span></label></div>
                     <div class="modifier-tools"><select id="modifier-side" aria-label="修饰键侧"><option value="left">左侧修饰键</option><option value="right">右侧修饰键</option></select></div>
                   </div>
                 </fieldset>
@@ -240,7 +242,7 @@
               <div class="insertion-row"><span id="insert-position">添加到末尾</span><button id="insert-end" class="text-button" type="button">切换到末尾</button></div>
               <div class="macro-add-row"><label for="macro-text">文本</label><input id="macro-text" type="text" placeholder="英文、数字或英文标点" autocomplete="off"><button id="add-text" class="button secondary" type="button">添加文本</button></div>
               <div class="macro-add-row"><label for="macro-key">按键</label><select id="macro-key" aria-label="宏按键"></select><button id="add-key" class="button secondary" type="button">添加按键</button></div>
-              <div class="macro-modifiers"><span>组合键</span><label><input type="checkbox" name="macro-modifier" value="1"> Ctrl</label><label><input type="checkbox" name="macro-modifier" value="2"> Shift</label><label><input type="checkbox" name="macro-modifier" value="4"> <span>Alt</span></label><label><input type="checkbox" name="macro-modifier" value="8"> <span>Win</span></label></div>
+              <div class="macro-modifiers"><span>组合键</span><label><input type="checkbox" name="macro-modifier" value="1"><span>Ctrl</span></label><label><input type="checkbox" name="macro-modifier" value="2"><span>Shift</span></label><label><input type="checkbox" name="macro-modifier" value="4"><span>Alt</span></label><label><input type="checkbox" name="macro-modifier" value="8"><span>Win</span></label></div>
               <div class="macro-add-row"><label for="macro-delay">延迟</label><input id="macro-delay" type="number" min="1" max="9999" step="1" value="100" aria-label="延迟毫秒"><button id="add-delay" class="button secondary" type="button">添加延迟</button></div>
             </fieldset>
             <div id="record-area" class="record-area" tabindex="0" role="group" aria-label="宏录制区域" hidden><strong>正在录制</strong><p>在此区域按键，按 Esc 或点击「结束录制」完成。切换窗口会自动结束。</p><span id="record-count">0 个动作</span><button id="stop-record" class="button secondary">结束录制</button></div>

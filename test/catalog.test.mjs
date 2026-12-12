@@ -22,6 +22,18 @@ test('search across categories ranks full labels before partial matches and acce
   assert.equal(find('复制', { system: 'mac' })[0], 0x0806);
 });
 
+test('Mac search accepts modifier names, sides, shortcuts and Return', () => {
+  const mac = { system: 'mac' };
+  setLanguage('en');
+  assert.deepEqual(find('Command', mac).slice(0, 2), [0xe3, 0xe7]);
+  assert.equal(find('Right Option', mac)[0], 0xe6);
+  assert.equal(find('Command+C', mac)[0], 0x0806);
+  assert.equal(find('Return', mac)[0], 0x28);
+  setLanguage('zh-CN');
+  assert.equal(find('左 Control', mac)[0], 0xe0);
+  assert.equal(find('右 Command', mac)[0], 0xe7);
+});
+
 test('modifier choices list each shortcut once and keep preset names searchable', () => {
   const ctrl = { kind: 'chord', side: 'left', mask: 1 };
   assert.equal(find('', ctrl).filter(code => code === 0x0106).length, 1);
