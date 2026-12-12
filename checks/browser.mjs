@@ -8,6 +8,7 @@ import { replaceMacro } from '../public/macros.js';
 import { project } from '../release.mjs';
 
 const root = new URL('dist/', project);
+const { VERSION } = await import(new URL('release.js', root));
 const maps = readBackup(await readFile(new URL('examples/navigation.json', root), 'utf8'), 6).keymaps;
 maps[0][13] = maps[2][13] = 0x49;
 maps[2][14] = 0x7700;
@@ -67,14 +68,16 @@ function installSample({ maps, macros }) {
 }
 
 const prefix = '/flow2-control/';
+let previousRelease = true;
 const mime = { js:'text/javascript', css:'text/css', html:'text/html', woff2:'font/woff2', json:'application/json', png:'image/png', webp:'image/webp', svg:'image/svg+xml' };
 const server = http.createServer(async (req, res) => {
   const path = new URL(req.url,'http://localhost').pathname;
   if (!path.startsWith(prefix)) { res.writeHead(404).end(); return; }
   const name = path.slice(prefix.length) || 'index.html';
   try {
-    const bytes = await readFile(new URL(name, root));
-    res.writeHead(200, { 'Content-Type': mime[name.split('.').at(-1)] || 'text/plain' }).end(bytes);
+    let bytes = await readFile(new URL(name, root));
+    if (previousRelease && name === 'release.js') bytes = bytes.toString().replace(VERSION, '0.0.0');
+    res.writeHead(200, { 'Content-Type': mime[name.split('.').at(-1)] || 'text/plain', 'Cache-Control': 'max-age=600' }).end(bytes);
   } catch { res.writeHead(404).end(); }
 });
 server.listen(0, '127.0.0.1'); await once(server,'listening');
@@ -100,12 +103,21 @@ try {
   await page.goto(base); await q('#keyboard .key').first().waitFor();
   assert.equal(await q('#keyboard .key').count(),84);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange',r,{once:true})); await document.fonts.ready; });
+  assert.equal(await q('#device-version').textContent(), 'v0.0.0');
+  await q('#keyboard [data-position="0,13"]').click();
+  await q('#catalog button[data-code="74"]').click();
+  const oldWorker = await page.evaluateHandle(() => navigator.serviceWorker.controller);
+  previousRelease = false;
+  await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
+  await page.waitForFunction(old => navigator.serviceWorker.controller !== old, oldWorker);
   await context.setOffline(true);
-  await page.close();
   const offline = await context.newPage(); await offline.goto(base);
   offline.on('pageerror', e => errors.push(e.message));
   await offline.locator('#keyboard .key').first().waitFor();
   assert.equal(await offline.locator('#keyboard .key').count(),84);
+  assert.equal(await offline.locator('#device-version').textContent(), 'v' + VERSION);
+  assert.equal(await q('#draft-mapping').textContent(), 'Home', 'update interrupted the open editor');
+  await page.close();
   assert.equal(await offline.locator('#layer-controls').isVisible(),false);
   assert.ok(await offline.locator('#offline-guide').isVisible());
   await offline.locator('[data-view="lighting"]').click();
@@ -644,5 +656,5 @@ try {
   assert.equal(await el('#macro-name').inputValue(),'Flow greeting');
   await reader.close();
   assert.deepEqual(remote,[]); assert.deepEqual(errors,[]);
-  console.log('Passed · offline demo isolation, matrix coordinates and keycodes, theme persistence, mixed write and readback, 1440/1366/820/390px layouts, mobile save and review, key and chord selection, macro targeting, readback tester, disconnect and draft recovery');
+  console.log('Passed · offline update with an open draft, offline demo isolation, matrix coordinates and keycodes, theme persistence, mixed write and readback, 1440/1366/820/390px layouts, mobile save and review, key and chord selection, macro targeting, readback tester, disconnect and draft recovery');
 } finally { await browser.close(); server.closeAllConnections(); server.close(); }
