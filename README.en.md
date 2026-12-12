@@ -6,7 +6,9 @@ Remap keys, record shortcuts and adjust the backlight on the **Lofree FLOW 2 84*
 
 ## Configure a key
 
-Switch the keyboard to wired mode and plug it into your computer with a USB data cable. Open the configurator, click **Configure via USB** at the top right and choose **Flow2@Lofree**.
+With the keyboard disconnected, click any key in the diagram to try remapping, recording macros and adjusting the backlight. The demo uses sample data and clears your edits when you exit. The editor opens in light mode by default. Use the moon icon at the top right to switch to dark mode and the globe to change languages.
+
+Switch the keyboard to wired mode and plug it into your computer with a USB data cable. Open the configurator, click **Configure via USB** below the keyboard diagram and choose **Flow2@Lofree**.
 
 Try turning **Ins** into **Home**. Pressing **Ins** will then take you to the start of a line in Windows Notepad.
 
@@ -26,7 +28,7 @@ Try turning **Ins** into **Home**. Pressing **Ins** will then take you to the st
 
 ## About
 
-I rewrote the driver for my Lofree FLOW 2 simply because the official one sucks.
+FLOW2 Control is an independent open-source configurator. Your desktop browser talks directly to the keyboard over WebHID. Key assignments, macros and lighting live on the keyboard. This browser keeps your profiles, macro names and drafts. [Interface design](DESIGN.md) · [Device capabilities](PARAMETERS.md)
 
 To report a problem, open **Device → Report an issue or test result** in the app. The form will include your app version. [File a report](https://github.com/hyouo/flow2-control/issues/new?template=device-report.yml)
 

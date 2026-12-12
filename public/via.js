@@ -11,6 +11,7 @@ export function isFlow2(device) {
     && device.collections.some((collection) => collection.usagePage === 0xff60 && collection.usage === 0x61);
 }
 
+const BUFFER_CHUNK = 28; // 32-byte VIA report minus command, offset and length.
 const word = (value) => [value >> 8, value & 0xff];
 
 export class ViaTransport {
@@ -130,8 +131,8 @@ export class Flow2Keyboard {
     const result = [];
     for (let layer = 0; layer < this.layerCount; layer += 1) {
       const bytes = new Uint8Array(cellCount * 2);
-      for (let offset = 0; offset < bytes.length; offset += 28) {
-        const size = Math.min(28, bytes.length - offset);
+      for (let offset = 0; offset < bytes.length; offset += BUFFER_CHUNK) {
+        const size = Math.min(BUFFER_CHUNK, bytes.length - offset);
         const address = layer * bytes.length + offset;
         const response = await this.transport.request(COMMAND.GET_BUFFER, [...word(address), size]);
         bytes.set(response.subarray(4, 4 + size), offset);
@@ -177,31 +178,44 @@ export class Flow2Keyboard {
     return supported ? { supported, model: 84, version: 'TC2' } : { supported: false };
   }
 
-  async readMacros() {
+  async readMacros(onProgress) {
     const bytes = [];
-    for (let offset = 0; offset < this.macroSize; offset += 28) {
-      const size = Math.min(28, this.macroSize - offset);
+    for (let offset = 0; offset < this.macroSize; offset += BUFFER_CHUNK) {
+      const size = Math.min(BUFFER_CHUNK, this.macroSize - offset);
       const reply = await this.transport.request(COMMAND.GET_MACRO, [...word(offset), size]);
       bytes.push(...reply.subarray(4, 4 + size));
+      onProgress?.(bytes.length, this.macroSize);
     }
     return bytes;
   }
 
-  async applyMacros(before, after) {
+  async applyMacros(before, after, onProgress) {
     if (!this.macroSize || after.length !== this.macroSize || after.at(-1) !== 0 || after.some((value) => !Number.isInteger(value) || value < 0 || value > 255)) throw new Error(tr('宏备份容量或内容与键盘不一致。'));
-    const actual = await this.readMacros();
+    const read = phase => this.readMacros((done, total) => onProgress?.(phase, done, total));
+    const actual = await read('compare');
     if (actual.every((value, index) => value === after[index])) return;
     if (!actual.every((value, index) => value === before[index])) throw new Error(tr('宏已被其他配置操作修改，请重新连接后再保存。'));
     const last = this.macroSize - 1;
-    await this.transport.request(COMMAND.SET_MACRO, [...word(last), 1, 255]);
-    for (let offset = 0; offset < last; offset += 28) {
-      const data = after.slice(offset, Math.min(offset + 28, last));
-      await this.transport.request(COMMAND.SET_MACRO, [...word(offset), data.length, ...data]);
+    const updates = [];
+    for (let offset = 0; offset < last; offset += BUFFER_CHUNK) {
+      const data = after.slice(offset, Math.min(offset + BUFFER_CHUNK, last));
+      if (data.some((byte, i) => byte !== actual[offset + i])) updates.push([...word(offset), data.length, ...data]);
     }
-    const written = await this.readMacros();
-    if (!written.slice(0, last).every((value, index) => value === after[index])) throw new Error(tr('宏读回不一致，宏暂未启用；重新连接后可继续保存或导入备份恢复。'));
+    if (updates.length) {
+      if (actual[last] === 0) {
+        await this.transport.request(COMMAND.SET_MACRO, [...word(last), 1, 255]);
+        const flag = await this.transport.request(COMMAND.GET_MACRO, [...word(last), 1]);
+        if (flag[4] === 0) throw new Error(tr('键盘未暂停宏播放，未写入宏内容。'));
+      }
+      for (const [index, data] of updates.entries()) {
+        await this.transport.request(COMMAND.SET_MACRO, data);
+        onProgress?.('write', index + 1, updates.length);
+      }
+      const written = await read('verify');
+      if (!written.slice(0, last).every((value, index) => value === after[index])) throw new Error(tr('宏读回不一致，宏暂未启用；重新连接后可继续保存或导入备份恢复。'));
+    }
     await this.transport.request(COMMAND.SET_MACRO, [...word(last), 1, 0]);
-    const verified = await this.readMacros();
+    const verified = await read('confirm');
     if (!verified.every((value, index) => value === after[index])) throw new Error(tr('宏保存未确认，请重新连接。'));
   }
 

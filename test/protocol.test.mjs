@@ -101,7 +101,7 @@ test('disconnect rejects an active request and does not send queued work', async
   assert.equal(device.sent.length, 1);
 });
 
-function memoryDevice({ ignoreWrites = false, ignoreMacroWrites = false } = {}) {
+function memoryDevice({ ignoreWrites = false, ignoreMacroWrites = false, ignorePause = false } = {}) {
   const memory = Array.from({ length: 6 * 90 }, (_, index) => (index * 17) & 0xffff);
   const macroMemory = Array(2976).fill(0);
   const lighting = { brightness: 255, effect: 0 };
@@ -114,7 +114,8 @@ function memoryDevice({ ignoreWrites = false, ignoreMacroWrites = false } = {}) 
     if ([COMMAND.GET_MACRO, COMMAND.SET_MACRO].includes(packet[0])) {
       const offset = (packet[1] << 8) | packet[2];
       for (let index = 0; index < packet[3]; index++) {
-        if (packet[0] === COMMAND.SET_MACRO && (!ignoreMacroWrites || offset === 2975)) macroMemory[offset + index] = packet[4 + index];
+        const ignored = offset === 2975 ? ignorePause && packet[4] === 255 : ignoreMacroWrites;
+        if (packet[0] === COMMAND.SET_MACRO && !ignored) macroMemory[offset + index] = packet[4 + index];
         if (packet[0] === COMMAND.GET_MACRO) reply[4 + index] = macroMemory[offset + index];
       }
     }
@@ -245,10 +246,79 @@ test('macro transfer activates the buffer only after every byte has been read ba
   await keyboard.applyMacros(before, after);
   assert.deepEqual(macroMemory, after);
   const writes = device.sent.filter((packet) => packet[0] === COMMAND.SET_MACRO);
+  assert.equal(writes.length, 3);
   assert.deepEqual(writes[0].slice(1, 5), [11, 159, 1, 255]);
+  assert.deepEqual(writes[1].slice(1, 5), [0, 0, 28, 65]);
   assert.deepEqual(writes.at(-1).slice(1, 5), [11, 159, 1, 0]);
   const enabledAt = device.sent.findIndex((packet) => packet[0] === COMMAND.SET_MACRO && packet[1] === 11 && packet[2] === 159 && packet[4] === 0);
   assert.ok(device.sent.slice(enabledAt - 107, enabledAt).every((packet) => packet[0] === COMMAND.GET_MACRO));
+  await keyboard.close();
+});
+
+test('macro transfer clears stale bytes and writes only changed blocks, excluding the enable flag', async () => {
+  const { device, macroMemory } = memoryDevice();
+  const keyboard = new Flow2Keyboard(device);
+  await keyboard.connect();
+  await keyboard.readCapabilities();
+  macroMemory[2974] = 97;
+  const before = [...macroMemory];
+  const after = Array(2976).fill(0);
+  after[28] = 65;
+  after[55] = 66;
+  const completed = [];
+  await keyboard.applyMacros(before, after, (phase, done, total) => {
+    if (done === total) completed.push([phase, total]);
+  });
+  assert.deepEqual(completed, [['compare', 2976], ['write', 2], ['verify', 2976], ['confirm', 2976]]);
+  const writes = device.sent.filter(packet => packet[0] === COMMAND.SET_MACRO);
+  assert.deepEqual(writes.map(packet => packet.slice(1, 4)), [[11, 159, 1], [0, 28, 28], [11, 152, 7], [11, 159, 1]]);
+  assert.deepEqual(macroMemory, after);
+  await keyboard.close();
+});
+
+test('macro conflicts and already applied changes produce no writes', async () => {
+  const { device, macroMemory } = memoryDevice();
+  const keyboard = new Flow2Keyboard(device);
+  await keyboard.connect();
+  await keyboard.readCapabilities();
+  const before = [...macroMemory];
+  const after = [...before];
+  after[0] = 65;
+  macroMemory[56] = 66;
+  await assert.rejects(keyboard.applyMacros(before, after), /已被其他配置操作修改/);
+  await keyboard.applyMacros(before, [...macroMemory]);
+  assert.ok(!device.sent.some(packet => packet[0] === COMMAND.SET_MACRO));
+  await keyboard.close();
+});
+
+test('macro recovery re-enables fully transferred data with just one write', async () => {
+  const { device, macroMemory } = memoryDevice();
+  const keyboard = new Flow2Keyboard(device);
+  await keyboard.connect();
+  await keyboard.readCapabilities();
+  macroMemory[0] = 65;
+  macroMemory[2975] = 255;
+  const after = [...macroMemory];
+  after[2975] = 0;
+  await keyboard.applyMacros([...macroMemory], after);
+  const writes = device.sent.filter(packet => packet[0] === COMMAND.SET_MACRO);
+  assert.deepEqual(writes.map(packet => packet.slice(1, 5)), [[11, 159, 1, 0]]);
+  assert.deepEqual(macroMemory, after);
+  assert.equal(device.sent.at(-1)[0], COMMAND.GET_MACRO);
+  await keyboard.close();
+});
+
+test('no payload is sent when the device acknowledges but ignores the playback flag', async () => {
+  const { device, macroMemory } = memoryDevice({ ignorePause: true });
+  const keyboard = new Flow2Keyboard(device);
+  await keyboard.connect();
+  await keyboard.readCapabilities();
+  const before = [...macroMemory];
+  const after = [...before];
+  after[0] = 65;
+  await assert.rejects(keyboard.applyMacros(before, after), /未暂停宏播放/);
+  assert.deepEqual(macroMemory, before);
+  assert.equal(device.sent.filter(packet => packet[0] === COMMAND.SET_MACRO).length, 1);
   await keyboard.close();
 });
 

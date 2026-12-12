@@ -1,6 +1,6 @@
 {
   "name": "flow2-control",
-  "version": "0.6.5",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "engines": {

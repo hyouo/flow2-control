@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { assignmentChoices } from '../public/catalog.js';
+import { formatKeycode } from '../public/keycodes.js';
+import { setLanguage } from '../public/locale.js';
+
+function find(query, options = {}) {
+  const params = { query, group: '常用', layerCount: 6, macroCount: 16, kind: 'key', system: 'windows', ...options };
+  return assignmentChoices(params, code => formatKeycode(code, params.system)).map(item => item.code);
+}
+
+test('search across categories ranks full labels before partial matches and accepts key legends', () => {
+  assert.equal(find('F1', { group: '媒体灯光' })[0], 0x3a);
+  assert.equal(find('Bksp')[0], 0x2a);
+  assert.equal(find('ScrLk')[0], 0x47);
+  assert.equal(find('PgUp', { kind: 'chord', side: 'right', mask: 3 })[0], 0x134b);
+  assert.equal(find('Arrow Down')[0], 0x51);
+  assert.equal(find('0x004E')[0], 0x4e);
+  assert.equal(find('Copy')[0], 0x0106);
+  assert.equal(find('Cmd + C', { system: 'mac' })[0], 0x0806);
+  setLanguage('en');
+  assert.equal(find('复制', { system: 'mac' })[0], 0x0806);
+});
+
+test('modifier choices list each shortcut once and keep preset names searchable', () => {
+  const ctrl = { kind: 'chord', side: 'left', mask: 1 };
+  assert.equal(find('', ctrl).filter(code => code === 0x0106).length, 1);
+  assert.deepEqual(find('Ctrl+C', ctrl).filter(code => code === 0x0106), [0x0106]);
+  assert.deepEqual(find('复制', ctrl), [0x0106]);
+  assert.deepEqual(find('复制', { ...ctrl, side: 'right' }), []);
+});
+
+test('macro search keeps names distinct from shortcuts and finds numbered slots', () => {
+  const options = { kind: 'macro', macroNames: ['Print', 'Copy'] };
+  assert.deepEqual(find('Copy', options), [0x7701]);
+  assert.equal(find('M1', options)[0], 0x7700);
+  assert.deepEqual(find('M16', options), [0x770f]);
+  assert.deepEqual(find('M16'), []);
+});

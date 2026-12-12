@@ -22,11 +22,13 @@ maps[3][68] = 0x5200;
 const macros = replaceMacro(Array(2976).fill(0), 16, 0, Array.from({ length: 80 }, () => ({ type: 'tap', value: 4 })));
 
 function installSample({ maps, macros }) {
+  const light = { 1: 127, 2: 0 };
+  const deviceEvents = [];
   class SampleKeyboard extends EventTarget {
     vendorId = 0x388d;
     productId = 2;
     collections = [{ usagePage: 0xff60, usage: 0x61 }];
-    async open() { this.opened = true; }
+    async open() { deviceEvents.push('open'); this.opened = true; }
     async close() { this.opened = false; }
     async sendReport(_id, packet) {
       const r = new Uint8Array(packet);
@@ -37,6 +39,7 @@ function installSample({ maps, macros }) {
         case 12: r[1] = 16; break;
         case 13: r[1] = 11; r[2] = 160; break;
         case 14: r.set(macros.slice(address, address + r[3]), 4); break;
+        case 15: macros.splice(address, r[3], ...r.slice(4, 4 + r[3])); break;
         case 18: {
           const words = maps.flat();
           for (let i = 0; i < r[3]; i += 2) { const code = words[(address + i) / 2]; r[i + 4] = code >> 8; r[i + 5] = code & 255; }
@@ -49,20 +52,22 @@ function installSample({ maps, macros }) {
           const value = maps[r[1]][pos];
           r[4] = value >> 8; r[5] = value & 255; break;
         }
-        case 8: r[3] = r[2] === 1 ? 127 : 0; break;
+        case 7: light[r[2]] = r[3]; break;
+        case 8: r[3] = light[r[2]]; break;
+        case 9: break;
         default: r[0] = 255;
       }
       this.dispatchEvent(Object.assign(new Event('inputreport'), { reportId: 0, data: new DataView(r.buffer) }));
     }
   }
-  localStorage.setItem('flow2-control.macro-names', JSON.stringify(['Copy selection to clipboard and return to editor', ...Array(15).fill('')]));
+  if (!localStorage.getItem('flow2-control.macro-names')) localStorage.setItem('flow2-control.macro-names', JSON.stringify(['Copy selection to clipboard and return to editor', ...Array(15).fill('')]));
   const device = new SampleKeyboard();
-  const hid = Object.assign(new EventTarget(), { getDevices: async () => [], requestDevice: async () => [device] });
+  const hid = Object.assign(new EventTarget(), { deviceEvents, device, getDevices: async () => [], requestDevice: async () => [device] });
   Object.defineProperty(navigator, 'hid', { value: hid, configurable: true });
 }
 
 const prefix = '/flow2-control/';
-const mime = { js:'text/javascript', css:'text/css', html:'text/html', woff2:'font/woff2', json:'application/json', png:'image/png', webp:'image/webp' };
+const mime = { js:'text/javascript', css:'text/css', html:'text/html', woff2:'font/woff2', json:'application/json', png:'image/png', webp:'image/webp', svg:'image/svg+xml' };
 const server = http.createServer(async (req, res) => {
   const path = new URL(req.url,'http://localhost').pathname;
   if (!path.startsWith(prefix)) { res.writeHead(404).end(); return; }
@@ -98,6 +103,7 @@ try {
   await context.setOffline(true);
   await page.close();
   const offline = await context.newPage(); await offline.goto(base);
+  offline.on('pageerror', e => errors.push(e.message));
   await offline.locator('#keyboard .key').first().waitFor();
   assert.equal(await offline.locator('#keyboard .key').count(),84);
   assert.equal(await offline.locator('#layer-controls').isVisible(),false);
@@ -108,9 +114,140 @@ try {
   await offline.locator('[data-view="keymap"]').click();
   assert.ok(await offline.evaluate(() => document.fonts.check('14px Inter')));
   await offline.evaluate(async () => {
-    const material = new Image(); material.src = './materials/top-clay.webp'; await material.decode();
+    const material = new Image(); material.src = './materials/detail-porcelain.webp'; await material.decode();
   });
   await capture(offline,'disconnected');
+  const qOffline = selector => offline.locator(selector);
+  assert.ok(await qOffline('.brand img').evaluate(img => img.complete && img.naturalWidth > 0));
+  await offline.evaluate(async () => {
+    const backup = await (await fetch('./examples/navigation.json')).json();
+    localStorage.setItem('flow2-control.profiles', JSON.stringify([{ id:'work', name:'Work', createdAt:new Date().toISOString(), backup }]));
+  });
+  await offline.reload();
+  await qOffline('#keyboard .key').first().waitFor();
+  await qOffline('#profile-select').selectOption('library');
+  assert.ok(await qOffline('#view-backup').isVisible());
+  await qOffline('#workbench').click();
+  const realData = await offline.evaluate(() => {
+    const keys = ['draft','previous-keymap','original','macro-names','profiles'].map(s => 'flow2-control.' + s);
+    for (const key of keys.slice(0, 3)) localStorage.setItem(key, JSON.stringify({ source: 'hardware' }));
+    return Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)]));
+  });
+  assert.equal(await qOffline('#key-readout').isVisible(), false);
+  const originalBoard = await qOffline('#keyboard').boundingBox();
+  await qOffline('#matrix-view').click();
+  assert.equal(await qOffline('#key-readout').isVisible(),true);
+  assert.equal(await qOffline('#keyboard.matrix').count(),1);
+  await qOffline('#keyboard [data-position="3,12"]').hover();
+  assert.equal(await qOffline('#key-position').textContent(),'R3 · C12');
+  assert.equal(await qOffline('#key-hex').textContent(),'');
+  await qOffline('#keyboard [data-position="3,12"]').press('ArrowRight');
+  assert.equal(await qOffline('#key-ref').textContent(),'Ins');
+  assert.equal(await qOffline('#key-position').textContent(),'R0 · C13');
+  await qOffline('#keyboard [data-position="0,13"]').click();
+  await qOffline('#connection-dot.demo').waitFor();
+  assert.deepEqual(await qOffline('#keyboard').boundingBox(), originalBoard, 'starting the editor moved the keyboard');
+  await qOffline('#system-layer').selectOption('windows');
+  assert.equal(await qOffline('#selected-position').textContent(),'Ins');
+  await qOffline('#matrix-view').click();
+  const candidate = qOffline('#catalog button[data-code="74"]');
+  await candidate.hover();
+  assert.match(await qOffline('#keyboard .choice-preview').textContent(), /Ins → Home/);
+  assert.equal(await qOffline('#draft-mapping').textContent(),'');
+  await offline.mouse.move(0,0);
+  assert.equal(await qOffline('#keyboard .choice-preview').count(),0);
+  await qOffline('#catalog button[data-code="42"]').click();
+  const selectedKey = qOffline('#keyboard .is-selected');
+  await selectedKey.hover();
+  assert.match(await qOffline('#stage-hint-text').textContent(), /Ins → Backspace/);
+  assert.equal(await qOffline('#draft-mapping').textContent(), 'Backspace');
+  for (const face of [selectedKey.locator('.key-face'), qOffline('#selected-key')]) {
+    assert.ok(await face.evaluate(el => el.scrollWidth <= el.clientWidth), 'remapped Backspace is clipped');
+  }
+  await qOffline('#undo-key').click();
+  await qOffline('#matrix-view').click();
+  await qOffline('#search').fill('PgDn');
+  await qOffline('#search').press('Enter');
+  assert.equal(await qOffline('#draft-mapping').textContent(),'Page Down');
+  await qOffline('#search').press('Escape');
+  await qOffline('#keyboard [data-position="0,13"]').hover();
+  assert.equal(await qOffline('#key-hex').textContent(),'0x004E');
+  await offline.mouse.move(0,0);
+  await capture(offline,'matrix');
+  await qOffline('#matrix-view').click();
+  assert.equal(await qOffline('#key-readout').isVisible(), false);
+  assert.equal(await qOffline('html').getAttribute('data-theme'),'light');
+  await capture(offline,'demo-light');
+  await qOffline('#theme').click();
+  assert.equal(await qOffline('html').getAttribute('data-theme'),'dark');
+  await capture(offline,'demo-dark');
+  await qOffline('#capture-shortcut').click();
+  await offline.keyboard.press('Control+Shift+k');
+  await offline.keyboard.press('Enter');
+  assert.equal(await qOffline('#draft-mapping').textContent(),'Ctrl+Shift+K');
+  assert.equal(await qOffline('[data-kind="chord"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await qOffline('input[name="modifier"]:checked').count(),2);
+  await qOffline('[data-view="macros"]').click();
+  await qOffline('#record-delay-mode').selectOption('none');
+  await qOffline('#record-macro').click();
+  await offline.keyboard.press('Control+c');
+  await offline.keyboard.press('Escape');
+  assert.equal(await qOffline('#macro-timeline li').count(),4);
+  assert.equal(await qOffline('.macro-slot .slot-name').first().textContent(),'4 个动作');
+  await qOffline('#macro-name').fill('试用复制');
+  await qOffline('.macro-slot').nth(1).click();
+  assert.equal(await qOffline('#macro-title').textContent(),'宏 2');
+  await qOffline('.macro-slot').first().click();
+  await qOffline('#macro-copy-target').selectOption('3');
+  await qOffline('#add-delay').click();
+  assert.equal(await qOffline('#macro-copy-target').inputValue(),'3');
+  assert.match(await qOffline('#macro-status').textContent(), /等待 100 ms/);
+  await qOffline('#macro-timeline input').fill('250');
+  await qOffline('.step-number').first().click();
+  assert.equal(await qOffline('.step-number[aria-pressed="true"]').textContent(),'01');
+  assert.match(await qOffline('#macro-status').textContent(), /等待 250 ms/);
+  await qOffline('[data-view="lighting"]').click();
+  await qOffline('[data-level="4"]').click();
+  assert.match(await qOffline('#light-status').textContent(), /50%.*→.*100%/);
+  await qOffline('#undo').click();
+  assert.doesNotMatch(await qOffline('#light-status').textContent(), /→/);
+  assert.equal(await qOffline('[data-level="2"]').getAttribute('aria-pressed'),'true');
+  await qOffline('#redo').click();
+  assert.equal(await qOffline('[data-level="4"]').getAttribute('aria-pressed'),'true');
+  await qOffline('#light-effect').selectOption('1');
+  assert.equal(await qOffline('#light-preview').evaluate(el => el.getAnimations({subtree:true}).length),0,
+    'reduced motion must keep the breathing preview still');
+  await offline.emulateMedia({ reducedMotion:'no-preference' });
+  const breath = await qOffline('#light-keyboard').evaluate(board => {
+    const cycles = board.getAnimations({subtree:true}).filter(a => a.effect.getTiming().iterations === Infinity);
+    cycles.forEach(a => a.pause());
+    return [0, 1].map(phase => {
+      for (const cycle of cycles) cycle.currentTime = phase * cycle.effect.getTiming().duration;
+      return [getComputedStyle(board).opacity, getComputedStyle(board,'::before').opacity,
+        getComputedStyle(board.querySelector('.key-face')).opacity];
+    });
+  });
+  assert.equal(breath[0][0],'1');
+  assert.equal(breath[1][0],'1');
+  assert.notEqual(breath[0][1],breath[1][1],'key gaps should change brightness');
+  assert.notEqual(breath[0][2],breath[1][2],'key legends should change brightness');
+  await offline.emulateMedia({ reducedMotion:'reduce' });
+  await qOffline('#review').click();
+  assert.match(await qOffline('#review-list').textContent(),/试用复制/);
+  assert.equal(await qOffline('#review-save').isVisible(),false);
+  await qOffline('#close-review').click();
+  await offline.evaluate(() => navigator.hid.dispatchEvent(Object.assign(new Event('connect'), { device: navigator.hid.device })));
+  await qOffline('[data-view="backup"]').click();
+  assert.deepEqual(await qOffline('.profile-card button').allTextContents(), ['查看','导出']);
+  assert.ok(await qOffline('#profile-new').isDisabled());
+  assert.equal(await qOffline('#save').isVisible(),false);
+  assert.deepEqual(await offline.evaluate(() => navigator.hid.deviceEvents),[]);
+  await qOffline('#connect').click();
+  await qOffline('#guide-demo:enabled').waitFor();
+  assert.equal(await qOffline('html').getAttribute('data-theme'),'dark');
+  assert.deepEqual(await offline.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])),Object.keys(realData)),realData);
+  await offline.evaluate(() => localStorage.clear());
+  await qOffline('#theme').click();
   await offline.locator('#case-touch').click();
   await offline.locator('.side-caps i').first().evaluate(async (cap) => {
     const material = new Image();
@@ -152,8 +289,26 @@ try {
     await el('#category').selectOption('常用');
     await el('#catalog button').filter({hasText:/^Home$/}).click();
     assert.deepEqual(await modes.boundingBox(),anchor,'first pending change displaced the assignment types');
-    if (width===390) await capture(ui,'picker-390');
-    if (width===1366) await capture(el('#key-editor'),'picker-desktop');
+    if (width===390) {
+      const zoom = await el('#zoom-view').boundingBox();
+      assert.ok(zoom.y + zoom.height <= (await el('#view-keymap').boundingBox()).y, 'editor covers keyboard controls');
+      await el('#keyboard [data-position="5,1"]').click({trial:true});
+      await el('#language').selectOption('en');
+      assert.ok(await el('#inspector.is-open').isVisible(), 'language change closed the assignment panel');
+      assert.equal(await el('#draft-mapping').textContent(), 'Home');
+      assert.ok(await el('#module-tabs button').evaluateAll(buttons => buttons.every(button =>
+        button.scrollWidth <= button.clientWidth)), 'a navigation label overlaps its neighbour');
+      await el('#language').selectOption('zh-CN');
+      await capture(ui,'picker-390');
+    }
+    if (width===820) {
+      assert.ok(await el('#action-choices').evaluate(e => e.scrollHeight <= e.clientHeight), 'common actions clipped in split view');
+    }
+    if (width===1366) {
+      await capture(el('#key-editor'),'picker-desktop');
+      const editor = await el('#key-editor').boundingBox();
+      assert.ok(editor.y + editor.height <= (await el('#savebar').boundingBox()).y, 'footer covers key assignment panel');
+    }
     await el('#undo-key').click();
     if (width<768) await el('#close-inspector').click();
   }
@@ -215,6 +370,11 @@ try {
   await el('input[name="modifier"][value="1"]').check();
   await el('input[name="modifier"][value="2"]').check();
   await el('#modifier-side').selectOption('right');
+  const homeChoice = el('#catalog button[data-code="' + 0x134a + '"]');
+  await homeChoice.hover();
+  assert.equal(await homeChoice.getAttribute('aria-label'), 'RCtrl+RShift+Home');
+  assert.match(await el('.choice-preview').textContent(), /RCtrl\+RShift\+Home/);
+  await el('#modifier-side').click({trial:true});
   await el('#search').fill('Home');
   const chord = el('#catalog button').first();
   assert.equal(await chord.getAttribute('data-code'), String(0x134a));
@@ -312,8 +472,18 @@ try {
     assert.equal(geometry.overflow,false,'page overflow at '+width);
     assert.ok(geometry.right<=geometry.strip,'overlapping strip');
     assert.ok(Math.abs(geometry.ratio-341.2/126)<.012,'keyboard aspect');
-    if (width>=1200) assert.ok(geometry.body<geometry.save,'keyboard hidden by footer');
+    if (width>=1200) {
+      assert.ok(geometry.body < geometry.save, 'keyboard hidden by footer');
+      const editor = await el('#key-editor').boundingBox();
+      assert.ok(editor.y + editor.height <= geometry.save, 'assignment panel clipped at ' + width + '×' + height);
+    }
     if (width===1366) await capture(ui,'keymap-1366');
+    if (width<768) {
+      const surface = el('#key-surface');
+      assert.ok(await surface.evaluate(e => e.scrollWidth <= e.clientWidth), 'overview must show the entire keyboard');
+      await el('#zoom-view').click();
+      assert.ok(await surface.evaluate(e => e.scrollWidth > e.clientWidth), 'zoom should allow panning');
+    }
     await el('#case-touch').click();
     if (width<768) {
       const board = await el('#keyboard').boundingBox();
@@ -363,8 +533,15 @@ try {
   assert.equal(await el('#savebar').isVisible(),false);
   assert.equal(await el('#test-status').textContent(),'Listening for keys');
   assert.match(await el('#test-prompt').textContent(),/Press physical Ins/);
-  await el('#test-area').press('Home');
+  await ui.keyboard.down('Home');
+  assert.equal(await el('#test-board .is-held').textContent(),'Home');
+  await ui.keyboard.up('Home');
+  assert.equal(await el('#test-board .was-tested').textContent(),'Home');
   assert.equal(await el('#last-key').textContent(),'Home');
+  await ui.keyboard.down('Backspace');
+  assert.equal(await el('#test-board .is-held').textContent(),'Backspace');
+  await ui.keyboard.up('Backspace');
+  assert.ok((await el('#test-board .was-tested').allTextContents()).includes('Backspace'));
   await el('#test-toggle').click(); assert.equal(await el('#test-area').getAttribute('class'),'test-area');
   await el('#test-save-run').click(); assert.ok(await el('#test-save-run').isDisabled());
   assert.equal(await el('#test-status').textContent(),'Run saved');
@@ -421,7 +598,8 @@ try {
   library.on('pageerror', e => errors.push(e.message));
   await library.goto(base); await library.locator('#keyboard .key').first().waitFor();
   assert.equal(await library.locator('#guide-title').textContent(),'Keyboard layout preview');
-  await library.locator('#profile-select').selectOption('library');
+  assert.equal(await library.locator('#profile-select').isVisible(), false);
+  await library.locator('[data-view="backup"]').click();
   assert.ok(await library.locator('#view-backup').isVisible());
   await library.locator('#sample-profile').click();
   await library.locator('#action-dialog[open]').waitFor();
@@ -437,7 +615,34 @@ try {
     await go(name);
     assert.ok(await scroller.evaluate(e=>e.scrollWidth<=e.clientWidth && document.documentElement.scrollWidth<=innerWidth),'page overflow in '+name);
   }
+  await ui.setViewportSize({width:1366,height:768});
+  await go('macros');
+  await el('.macro-slot').nth(1).click();
+  await el('#macro-text').fill('Flow');
+  await el('#add-text').click();
+  await el('#macro-name').fill('Flow greeting');
+  await el('#macro-name').press('Tab');
+  await go('lighting');
+  await el('[data-level="3"]').click();
+  await el('#light-effect').selectOption('1');
+  await go('keymap');
+  await ins.click();
+  await el('#search').fill('ArrowLeft');
+  await el('#search').press('Enter');
+  assert.match(await el('#save-subtitle').textContent(), /Onboard changes · 3.*Local names · 1/);
+  await el('#save').click();
+  await el('#test-saved-key').waitFor();
+  await el('#refresh').click();
+  await el('#refresh:enabled').waitFor();
+  assert.equal(await el('#original-mapping').textContent(),'←');
+  await go('lighting');
+  assert.equal(await el('#light-effect').inputValue(),'1');
+  assert.equal(await el('[data-level="3"]').getAttribute('aria-pressed'),'true');
+  await go('macros');
+  assert.equal(await el('#macro-timeline li').count(),1);
+  assert.equal(await el('#macro-timeline input').inputValue(),'Flow');
+  assert.equal(await el('#macro-name').inputValue(),'Flow greeting');
   await reader.close();
   assert.deepEqual(remote,[]); assert.deepEqual(errors,[]);
-  console.log('Passed · offline reopen, 1440/1366/820/390px layouts, mobile save and review, key and chord selection, macro targeting, readback tester, disconnect and draft recovery');
+  console.log('Passed · offline demo isolation, matrix coordinates and keycodes, theme persistence, mixed write and readback, 1440/1366/820/390px layouts, mobile save and review, key and chord selection, macro targeting, readback tester, disconnect and draft recovery');
 } finally { await browser.close(); server.closeAllConnections(); server.close(); }
