@@ -142,14 +142,19 @@ function memoryDevice({ ignoreWrites = false, ignoreMacroWrites = false, ignoreP
   return { device, memory, macroMemory, lighting };
 }
 
-test('reads all six complete matrix layers without writing to the keyboard', async () => {
+test('reads six complete layers in 39 contiguous reports and reports progress at layer boundaries', async () => {
   const { device, memory } = memoryDevice();
   const keyboard = new Flow2Keyboard(device);
   const info = await keyboard.connect();
   assert.deepEqual(info, { protocol: 12, layerCount: 6 });
-  const keymaps = await keyboard.readKeymaps();
-  assert.equal(keymaps.length, 6);
+  const progress = [];
+  const keymaps = await keyboard.readKeymaps((done, total) => progress.push([done, total]));
+  assert.deepEqual(progress, [[1,6], [2,6], [3,6], [4,6], [5,6], [6,6]]);
+  assert.deepEqual(keymaps.map(layer => layer.length), Array(6).fill(90));
   assert.deepEqual(keymaps.flat(), memory);
+  const reads = device.sent.filter(packet => packet[0] === COMMAND.GET_BUFFER);
+  assert.equal(reads.length, 39);
+  assert.equal(reads.reduce((sum, packet) => sum + packet[3], 0), 1080);
   assert.ok(device.sent.every((packet) => [1, 0x11, 0x12].includes(packet[0])));
   await keyboard.close();
 });
