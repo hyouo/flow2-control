@@ -24,7 +24,7 @@
 
 **能打字，但网页找不到键盘。** 把键盘从无线档切到有线档，确认 USB 线能传数据，再点「通过 USB 配置」。[其他连接、改键和备份问题](docs/guide.md#使用中遇到问题)
 
-**在 Mac 上改键。** 键盘按 `Fn+M`，网页选「macOS → 基础」。Windows 上的 Chrome 已用真机验证过改键和恢复。Mac 和 Windows 上的 Edge 还缺真机读写记录。[实测记录](HARDWARE-TEST.md)
+**在 Mac 上改键。** 键盘按 `Fn+M`，网页选「macOS → 基础」。Windows 上的 Chrome 已用真机验证过改键和恢复。Windows Edge 已通过只读适配器读取实机配置。Mac 和 Windows Edge 上的实机写入及恢复仍待验证。[实测记录](HARDWARE-TEST.md)
 
 ## 关于项目
 

@@ -189,7 +189,8 @@ test('imported macro names stay with the draft until saved locally', async () =>
   assert.equal(storage.has('flow2-control.macro-names'), false);
   api.state.client = {};
   await api.save();
-  assert.equal(get('notice-text').textContent, '已保存到此浏览器。');
+  assert.equal(get('edit-feedback').textContent, '已保存到此浏览器。');
+  assert.ok(get('notice').hidden);
   assert.equal(JSON.parse(storage.get('flow2-control.macro-names'))[0], '复制');
   assert.equal(storage.has('flow2-control.previous-keymap'), false);
   assert.equal(api.currentBackup().macroNames[0], '复制');
@@ -238,8 +239,9 @@ test('review uses the changed layer and treats 127 and 128 as the same backlight
   api.state.draft[0][0] = 0x0806;
   api.state.lightBase.brightness = 127; api.state.lightDraft.brightness = 128;
   api.previewChanges();
-  const lines = get('changes').children.map(row => row.children[0].textContent);
-  assert.deepEqual(lines, ['macOS · 0,0  A → ⌘C']);
+  const [position, before, arrow, after] = get('changes').children[0].children[0].children;
+  assert.equal(position.textContent, 'macOS · 0,0');
+  assert.equal(before.textContent + arrow + after.textContent, 'A → ⌘C');
   assert.equal(get('other-changes').children.length, 0);
 });
 

@@ -8,7 +8,7 @@ With the keyboard disconnected, click a key or choose **Try the editor** to prac
 
 On desktop, select **Ins** and hover over **Home** in the action list. The diagram previews **Ins → Home**. Move away to dismiss the preview or click to update the draft. In **Matrix** mode the diagram shows coordinates and keycodes instead.
 
-On narrow screens, the entire keyboard fits by default. Tap **Zoom in** to bring the selected key into view and swipe horizontally to pan. Tap **Fit keyboard** to return to the overview.
+On narrow screens, the entire keyboard fits by default. Tap **Zoom in** to bring the selected key into view. Swipe left or right to find a key, or up and down if some rows are out of view. Tap **Fit keyboard** to return to the overview.
 
 Select **Matrix** below the keyboard to show the zero-based row and column on each key. Hover over **Ins** to see `R0 · C13`. When connected or in the demo, the status bar also shows the current layer’s keycode. Remapping **Ins** to **Home** changes the draft value to `0x004A`.
 
@@ -22,13 +22,15 @@ For another shortcut, select a key and choose **Capture chord**. Press and relea
 
 To play back a sequence with one key, record it as a **macro**. The example below uses **Ctrl+C** on Windows to show how recording works.
 
-1. Open **Macros**, select an empty slot such as M1, choose **No delay** and click **Record and append**.
+1. Open **Macros**, select an empty slot such as M1, choose **No delay** and click **Record and append**. The button reads **Record** on narrow screens.
 2. Press and release **Ctrl+C** in the recording area, then click **Stop recording**. The timeline shows each key press and release.
 3. Click **Assign to key →**, choose the key that will run the macro, then click **Save to keyboard**.
 
 ![Arrows mark slot M1, Record and append and Assign to key in the macro editor.](images/macro-en.png)
 
-An unnamed slot shows its action count. Select a step number to insert an action after it. Editing or deleting a key press also updates its release. When you record with actual or fixed intervals, the sequence shows the total wait time.
+An unnamed slot shows its action count. Select a step number to insert an action after it, or click the action itself to edit it. Editing or deleting a key press also updates its release. When you record with actual or fixed intervals, the sequence shows the total wait time.
+
+When naming a macro, press Enter or leave the field to update the draft. Press Esc while typing to cancel the rename.
 
 ## Restore a key
 
@@ -48,7 +50,7 @@ Open **Backlight**, choose a brightness level and a steady or breathing effect, 
 
 The keyboard stores one active configuration. Your browser keeps your other named profiles, macro names and unfinished edits. On your first visit to **Profiles**, click **View navigation sample** to explore a profile without a keyboard.
 
-If only macro names have changed, click **Save in this browser**. When a draft also changes keys, macro actions or lighting, the footer counts onboard changes and local names separately. Choose **Review changes** before saving. After an interrupted write, reconnect over USB, choose **Restore draft**, review the changes and save again. You can also load the pre-write snapshot.
+If only macro names have changed, click **Save in this browser**. When a draft also changes keys, macro actions or lighting, the footer counts onboard changes and local names separately. Choose **Review** before saving. After an interrupted write, reconnect over USB, choose **Restore draft**, review the changes and save again. You can also load the pre-write snapshot.
 
 To move saved settings, open **Profiles** and click **Export backup**. To include pending edits, use **Export profile** in the **Export draft** row. Connect the keyboard on the other computer, click **Choose file**, review the changes and save them to the keyboard.
 
