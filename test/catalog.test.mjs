@@ -9,6 +9,13 @@ function find(query, options = {}) {
   return assignmentChoices(params, code => formatKeycode(code, params.system)).map(item => item.code);
 }
 
+test('common actions keep their positions as the physical key changes', () => {
+  const common = find('');
+  assert.ok(common.includes(0x4a));
+  assert.deepEqual(find('', { selected: 0x4a }), common);
+  assert.deepEqual(find('', { selected: 0x04 }), [...common, 0x04]);
+});
+
 test('search across categories ranks full labels before partial matches and accepts key legends', () => {
   assert.equal(find('F1', { group: '媒体灯光' })[0], 0x3a);
   assert.equal(find('Bksp')[0], 0x2a);

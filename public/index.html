@@ -17,6 +17,7 @@
 <body>
   <svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 6h16M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 6l1 13a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></symbol>
     <symbol id="icon-keyboard" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h2M5 12h1m3 0h1m3 0h1m3 0h2M7 15h10"/></symbol>
     <symbol id="icon-backup" viewBox="0 0 24 24"><path d="M4 8h16v12H4zM3 4h18v4H3zM9 12h6"/></symbol>
     <symbol id="icon-device" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
@@ -88,7 +89,7 @@
             <span id="stage-label">实体布局</span>
             <button id="try-module" class="button secondary" data-demo hidden>试用编辑器<svg><use href="#icon-arrow"/></svg></button>
             <div id="layer-controls" class="layer-row" hidden>
-              <select id="system-layer" aria-label="编辑系统层"><option value="windows">Windows</option><option value="mac">macOS</option><option id="service-choice" value="service" disabled hidden>原厂服务层</option></select><div id="layers" class="layer-tabs" role="group" aria-label="选择配置层"></div>
+              <select id="system-layer" aria-label="编辑系统层"><option value="windows">Windows</option><option value="mac">macOS</option><option id="service-choice" value="service" disabled hidden>原厂</option></select><div id="layers" class="layer-tabs" role="group" aria-label="选择配置层"></div>
               <details id="advanced-layers" class="layer-more"><summary id="more-layer-label" aria-label="更多层设置" title="更多层设置">···</summary>
                 <div class="layer-menu"><label for="advanced-layer">原厂服务层</label><select id="advanced-layer"><option value="">选择服务层</option><option value="4">服务层 4</option><option value="5">服务层 5</option></select>
                 <span id="mode-tip"><span>实体切换</span> <kbd>Fn+N</kbd> Windows <i>·</i> <kbd>Fn+M</kbd> Mac</span></div>
@@ -136,8 +137,7 @@
           <div class="stage-legend">
             <span id="edit-feedback" role="status"></span>
             <span id="stage-hint"><svg aria-hidden="true"><use href="#icon-pointer"/></svg><span id="stage-hint-text">点按任意键帽即可试用</span></span>
-            <span id="inherit-legend" hidden><i></i>沿用基础层</span>
-            <span id="dirty-legend" hidden><i></i><span id="dirty-caption">待写入</span></span>
+            <span class="key-legends"><span id="inherit-legend" hidden><i></i>沿用基础层</span><span id="dirty-legend" hidden><i></i><span id="dirty-caption">待写入</span></span></span>
             <span id="assignment-prompt" hidden></span><button id="cancel-assignment" class="text-button" hidden>取消宏分配</button>
           </div>
           <button id="zoom-view" aria-pressed="false" aria-controls="key-surface">
@@ -158,6 +158,21 @@
                 </div>
               </div>
               <div id="key-editor" hidden>
+                <div class="assignment-summary">
+                  <div class="inspector-heading">
+                    <div><span class="field-label">实体键</span><h3 id="selected-position">按键设置</h3></div>
+                    <div class="sample-well" aria-hidden="true"><div class="key-model" id="cap-model"><strong id="selected-key">—</strong></div></div>
+                  </div>
+                  <div class="mapping-pair"><div><span id="base-label">键盘当前</span><strong id="original-mapping">—</strong></div><div id="pending-mapping" hidden><span id="pending-caption">待写入</span><strong id="draft-mapping" aria-live="polite">—</strong></div></div>
+                  <div class="key-options">
+                    <details class="advanced"><summary>自定义键码</summary><form id="raw-form"><input id="raw-code" placeholder="0x0029" aria-label="十六进制键码" disabled><button id="raw-apply" class="button secondary" type="submit" disabled>应用</button></form></details>
+                    <div class="inspector-actions">
+                      <button id="open-bound-macro" class="text-button" title="打开绑定的宏" aria-label="打开绑定的宏" hidden><svg aria-hidden="true"><use href="#icon-macro"/></svg><span>打开宏</span></button>
+                      <button id="restore-key" class="text-button" title="恢复初始映射" aria-label="恢复初始映射" disabled hidden><svg aria-hidden="true"><use href="#icon-refresh"/></svg><span>恢复初始</span></button>
+                      <button id="undo-key" class="text-button" title="撤销此键修改" aria-label="撤销此键修改" disabled hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5-5 5 5 5M4 10h9a6 6 0 0 1 6 6v2"/></svg><span>撤销</span></button>
+                    </div>
+                  </div>
+                </div>
                 <div class="catalog-controls">
                   <div class="assignment-tools">
                     <div class="editor-tabs" role="group" aria-label="动作类型"><button data-kind="key" aria-pressed="true">按键</button><button data-kind="chord">组合键</button><button data-kind="macro">宏</button></div>
@@ -181,16 +196,6 @@
                 </fieldset>
                 <div id="action-choices" class="action-picker">
                   <div id="catalog" class="catalog" aria-label="可分配的键位"></div>
-                </div>
-                <div class="assignment-summary">
-                  <div class="inspector-heading">
-                    <div><span class="field-label">实体键</span><h3 id="selected-position">按键设置</h3></div>
-                    <div class="sample-well" aria-hidden="true"><div class="key-model" id="cap-model"><strong id="selected-key">—</strong></div></div>
-                  </div>
-                  <div class="mapping-pair"><div><span id="base-label">键盘当前</span><strong id="original-mapping">—</strong></div><div id="pending-mapping" hidden><span id="pending-caption">待写入</span><strong id="draft-mapping" aria-live="polite">—</strong></div></div>
-                  <div class="inspector-actions"><button id="undo-key" class="text-button" disabled>撤销此键修改</button><button id="restore-key" class="text-button" disabled>恢复初始映射</button></div>
-                  <details class="advanced"><summary>自定义键码</summary><form id="raw-form"><input id="raw-code" placeholder="0x0029" aria-label="十六进制键码" disabled><button id="raw-apply" class="button secondary" type="submit" disabled>应用</button></form></details>
-                  <button id="open-bound-macro" class="button secondary" hidden>打开绑定的宏</button>
                 </div>
               </div>
             </div>
@@ -217,8 +222,11 @@
             <div><div class="setting-title"><svg aria-hidden="true"><use href="#icon-light"/></svg>背光亮度</div>
             <div id="brightness" class="levels" role="group" aria-label="背光亮度"><button data-level="0">熄灯</button><button data-level="1">25%</button><button data-level="2">50%</button><button data-level="3">75%</button><button data-level="4">100%</button></div></div>
 
-            <label class="effect-control" for="light-effect"><span><svg aria-hidden="true"><use href="#icon-test"/></svg>灯光效果</span><select id="light-effect"><option value="" disabled>—</option><option value="0">常亮</option><option value="1">呼吸</option></select></label>
-            <div><p id="light-status" class="utility-note">连接后读取当前设置。</p><button id="undo-light" class="text-button" type="button">撤销灯光修改</button></div>
+            <div class="effect-control">
+              <div class="setting-title"><svg aria-hidden="true"><use href="#icon-test"/></svg>灯光效果</div>
+              <div id="light-effect" class="levels" role="group" aria-label="灯光效果"><button data-effect="0">常亮</button><button data-effect="1">呼吸</button></div>
+            </div>
+            <div><p id="light-status" class="utility-note" role="status">连接后读取当前设置。</p><button id="undo-light" class="text-button" type="button">撤销灯光修改</button></div>
           </fieldset>
       </section>
 
@@ -231,7 +239,8 @@
             <div class="macro-meta"><label>名称<input id="macro-name" maxlength="48" placeholder="给这个宏起个名字" disabled></label><label>复制到<select id="macro-copy-target" disabled></select></label><button id="copy-macro" class="button quiet" disabled>复制</button></div>
             <div class="bindings-row"><span>已分配</span><div id="macro-bindings" class="macro-bindings"></div><button id="assign-macro" class="text-button" disabled>分配按键 →</button></div>
             <fieldset id="record-controls" class="record-controls" disabled>
-              <div class="record-settings"><label for="record-delay-mode">录制间隔</label><select id="record-delay-mode"><option value="record">记录实际间隔</option><option value="fixed">固定间隔</option><option value="none">不记录间隔</option></select><input id="fixed-delay" type="number" min="1" max="9999" value="100" aria-label="固定间隔毫秒" hidden><span id="fixed-delay-unit" hidden>ms</span><button id="record-macro" class="button secondary" type="button">录制并追加</button></div>
+              <button id="record-macro" class="button secondary" type="button" aria-label="录制并追加"><span>录制并追加</span><span>录制</span></button>
+              <div class="record-settings"><label for="record-delay-mode">录制间隔</label><select id="record-delay-mode"><option value="record">记录实际间隔</option><option value="fixed">固定间隔</option><option value="none">不记录间隔</option></select><input id="fixed-delay" type="number" min="1" max="9999" value="100" aria-label="固定间隔毫秒" hidden><span id="fixed-delay-unit" hidden>ms</span></div>
               <div class="macro-actions"><button id="clear-macro" class="text-button" type="button">清空此宏</button><button id="undo-macro" class="text-button" type="button">撤销此宏修改</button></div>
             </fieldset>
             <div class="sequence-workspace"><div class="sequence-list"><h3 class="timeline-title">动作序列</h3><p id="macro-status" class="utility-note"></p>
@@ -253,13 +262,16 @@
       </section>
 
       <section id="view-backup" class="view" aria-labelledby="backup-title" hidden>
-        <div class="view-heading section-heading"><p>查看、导出或载入本地方案。</p><button id="profile-new" class="button primary" disabled>将当前草稿存为方案</button></div>
+        <div class="view-heading section-heading">
+          <p class="profile-status"><span>查看、导出或载入本地方案。</span><span id="profile-result" role="status"></span></p>
+          <button id="profile-new" class="button primary" disabled>将当前草稿存为方案</button>
+        </div>
         <div id="profiles-empty" class="profiles-empty"><svg aria-hidden="true" viewBox="0 0 72 72"><path d="m6 24 30-16 30 16-30 16zm0 12 30 16 30-16M6 48l30 16 30-16"/><path d="m25 24 11-6 11 6-11 6Z"/></svg><h3>还没有本地方案</h3><p>保存键位、宏名称、宏动作和灯光。切换方案时会先显示差异，再由你保存到键盘。</p><button id="sample-profile" class="button secondary">查看导航键示例</button></div>
         <div id="profile-list" class="profile-list"></div>
         <h3 class="backup-heading">文件与恢复</h3>
-        <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 14v5h14v-5M12 4v11m-4-4 4 4 4-4"/></svg><div><h3>导出完整配置</h3><p>包含全部键位、宏内容及当前背光设置。</p></div><button id="export" class="button secondary" disabled>导出备份</button></div>
-        <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 14v5h14v-5M12 4v11M8 8l4-4 4 4"/></svg><div><h3>导入方案</h3><p>导入后生成待保存的修改，确认保存后生效。</p></div><button id="import" class="button secondary" disabled>选择文件</button><input id="import-file" type="file" accept=".json,application/json" hidden></div>
-        <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4H5v16h14v-7M10 14 20 4m-6 0h6v6"/></svg><div><h3>导出当前草稿</h3><p>包含正在编辑的键位、宏、名称和灯光，可用于换机或分享。</p></div><button id="export-draft" class="button secondary" disabled>导出方案</button></div>
+        <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 14v5h14v-5M12 4v11m-4-4 4 4 4-4"/></svg><div><h3>导出完整配置</h3><p>包含已读取的键位、宏和背光。</p></div><button id="export" class="button secondary" disabled>导出备份</button></div>
+        <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 14v5h14v-5M12 4v11M8 8l4-4 4 4"/></svg><div><h3>导入方案</h3><p>先核对差异，保存后生效。</p></div><button id="import" class="button secondary" disabled>选择文件</button><input id="import-file" type="file" accept=".json,application/json" hidden></div>
+        <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 4H5v16h14v-7M10 14 20 4m-6 0h6v6"/></svg><div><h3>导出当前草稿</h3><p>包含未保存的修改和本地宏名称。</p></div><button id="export-draft" class="button secondary" disabled>导出方案</button></div>
         <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5v5h5M4 10a8 8 0 1 1 1 7m7-10v5l3 2"/></svg><div><h3>恢复上次写入前的配置</h3><p>每次保存前，自动保留一份键位、宏和背光快照。</p></div><button id="restore-previous" class="button secondary" disabled>载入快照</button></div>
         <div class="backup-row"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 5v5h5m1 2 2 2 4-4"/></svg><div><h3>恢复初始配置</h3><p>恢复此浏览器首次使用方案功能时读取的配置，载入后可撤销。</p></div><button id="restore-original" class="button secondary" disabled>载入初始配置</button></div>
         <p class="utility-note">本地方案、宏名称与自动草稿保存在此浏览器中，清除网站数据会移除这些记录。需要长期保留的配置请导出文件。键盘本身保存一套配置；名称只保存在本机和方案文件中。</p>
@@ -267,12 +279,20 @@
 
       <section id="view-test" class="view" aria-labelledby="test-title" hidden>
         <div class="view-heading section-heading"><p>键盘图显示系统收到的按键。按住时亮起，松开后保留描边。</p><div class="test-actions"><button id="test-clear" class="button quiet">清空记录</button><button id="test-toggle" class="button primary">开始测试</button></div></div>
-        <div class="test-session-controls"><label>本轮测试<select id="test-mode"><option>USB</option><option>USB · 断电重启后</option><option>蓝牙</option><option>2.4G</option><option>触控条</option></select></label><button id="test-save-run" class="button secondary">保存本轮记录</button><button id="test-export" class="button quiet">导出测试记录</button></div>
+        <div class="test-session-controls">
+          <label><span>本轮测试</span><select id="test-mode"><option>USB</option><option>USB · 断电重启后</option><option>蓝牙</option><option>2.4G</option><option>触控条</option></select></label>
+          <div class="test-record-actions"><button id="test-save-run" class="button secondary">保存本轮记录</button><button id="test-export" class="button quiet">导出测试记录</button></div>
+        </div>
         <div class="test-stats"><div><strong id="test-total">0</strong><span>有效按下次数</span></div><div><strong id="test-unique">0</strong><span>不同按键</span></div><div><strong id="test-held">0</strong><span>当前按住</span></div><div><strong id="test-peak">0</strong><span>最多同时按下</span></div></div>
         <div id="test-area" class="test-area" tabindex="0" role="group" aria-label="按键测试区域">
           <div id="test-board" class="test-board" aria-hidden="true"></div>
-          <div class="test-monitor"><h3 id="test-status">等待开始</h3><p id="test-prompt" class="test-prompt" hidden></p><strong id="last-key" aria-label="最近收到的按键">—</strong><p id="test-help">选择「开始测试」，再按实体键盘。</p></div>
-          <div class="test-output"><output id="test-sequence" aria-label="收到的按键顺序">尚未收到按键</output><p id="test-run-status" class="utility-note"></p><details><summary>事件明细</summary><pre id="test-events"></pre></details></div><div id="test-keys" class="test-keys"></div>
+          <div class="test-monitor">
+            <h3 id="test-status">等待开始</h3><p id="test-prompt" class="test-prompt" hidden></p>
+            <strong id="last-key" aria-label="最近收到的按键">—</strong>
+            <p id="test-help">选择「开始测试」，再按实体键盘。</p><p id="test-run-status" class="utility-note" role="status"></p>
+          </div>
+          <div class="test-output"><output id="test-sequence" aria-label="收到的按键顺序">尚未收到按键</output><details><summary>事件明细</summary><pre id="test-events"></pre></details></div>
+          <div class="test-key-log"><div id="test-keys" class="test-keys"></div></div>
         </div>
         <details class="utility-details"><summary>测试范围</summary><p class="utility-note">这里只记录测试区域收到的事件，离开区域即结束。改键后显示系统收到的映射；Fn 和系统占用的快捷键可能不会上报。此页不测量硬件延迟或消抖时间。</p>
         <p class="utility-note">测试模式由你选择，表示本轮实体连接方式。USB 配置连接断开后仍可接收蓝牙或 2.4G 的按键。每轮最多保留 500 个事件，本机保留最近 20 轮记录。</p></details>

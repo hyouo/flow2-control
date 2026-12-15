@@ -24,7 +24,7 @@ Try turning **Ins** into **Home**. Pressing **Ins** will then take you to the st
 
 **The keyboard types, but the USB picker is empty.** Typing works over Bluetooth and 2.4 GHz. To change a setting, switch to wired mode, connect a USB cable that carries data and click **Configure via USB** again. [More help with connections, remaps and backups](docs/guide.en.md#troubleshooting)
 
-**Remapping on a Mac.** Press **Fn+M** on the keyboard and choose **macOS → Base** in the app. Remapping and restoring have been tested on a physical keyboard in Chrome on Windows. USB reads and writes on Mac and in Edge on Windows still need hardware testing. [Hardware test results](HARDWARE-TEST.md)
+**Remapping on a Mac.** Press **Fn+M** on the keyboard and choose **macOS → Base** in the app. Remapping and restoring have been tested on a physical keyboard in Chrome on Windows. Edge on Windows read the keyboard through a read-only HID adapter. Hardware writes and restores on Mac and in Edge on Windows still need testing. [Hardware test results](HARDWARE-TEST.md)
 
 ## About
 

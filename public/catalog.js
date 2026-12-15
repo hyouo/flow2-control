@@ -15,6 +15,8 @@ export function assignmentChoices({ layerCount, macroCount, system, macroNames, 
   const needle = normalize(query);
   const chords = kind === 'chord';
   const macroSlots = kind === 'macro';
+  const common = kind === 'key' && !needle && group === '常用';
+  let currentKey;
   const exact = [], matches = [];
   for (const key of keyCatalog(layerCount, macroCount, system, macroNames)) {
     if (macroSlots !== (key.group === '宏')) continue;
@@ -26,7 +28,7 @@ export function assignmentChoices({ layerCount, macroCount, system, macroNames, 
       if (exact.some(item => item.code === key.code) || matches.some(item => item.code === key.code)) continue;
     }
     if (kind === 'key' && !needle && group !== '全部') {
-      const inCategory = group === '常用' ? commonActions.has(key.label) || key.code === selected : key.group === group;
+      const inCategory = common ? commonActions.has(key.label) || key.code === selected : key.group === group;
       if (!inCategory) continue;
     }
     const code = chords && basic ? withModifiers(key.code, mask, side) : key.code;
@@ -41,7 +43,12 @@ export function assignmentChoices({ layerCount, macroCount, system, macroNames, 
     if (macName && (needle || group === '修饰键')) detail = code < 0xe4 ? tr`左 ${macName}` : tr`右 ${macName}`;
     const choice = { code, label, detail };
     if (chords && basic && mask && !needle) choice.baseLabel = name;
-    if (!needle) { matches.push(choice); continue; }
+    if (!needle) {
+      if (common && !commonActions.has(key.label)) {
+        currentKey = key.group === '层切换' ? { code, label, baseLabel: key.hint } : choice;
+      } else matches.push(choice);
+      continue;
+    }
     const terms = [name, key.label, key.hint, tr(key.hint), slot, mapped];
     if (macName) terms.push(macName, detail);
     if (system === 'mac' && preset) terms.push(key.hint.replace('Cmd', 'Command'));
@@ -51,5 +58,6 @@ export function assignmentChoices({ layerCount, macroCount, system, macroNames, 
     if (words.includes(needle)) exact.push(choice);
     else if (words.some(word => word.includes(needle))) matches.push(choice);
   }
+  if (currentKey) matches.push(currentKey);
   return exact.concat(matches);
 }
