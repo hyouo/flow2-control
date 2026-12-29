@@ -622,12 +622,18 @@ async function checkCompactEditing() {
     await press('End'); await press('Enter');
     const row = q('#macro-timeline li:last-child');
     assert.ok(await row.evaluate(inView), 'editing below the visible workspace at ' + width);
-    await press('ArrowDown');
-    assert.equal(await row.locator('select:focus').inputValue(),'5');
+    // A single Down press can open the native picker without committing a value on macOS.
+    const key = row.locator('select:focus');
+    assert.equal(await key.inputValue(),'4');
+    await key.selectOption({ label:'B' });
+    assert.equal(await key.inputValue(),'5');
     assert.ok(await row.evaluate(inView), 'the save bar covers the new step value at ' + width);
-    await press('Escape'); await press('Home');
+    await press('Escape');
+    assert.equal(await row.locator('.step-summary').textContent(),'B');
+    await press('Home');
     assert.ok(await q('#macro-timeline li').first().evaluate(inView));
     await tap('#undo');
+    assert.equal(await row.locator('.step-summary').textContent(),'A');
   }
 
   await tap('[data-view=keymap]');
