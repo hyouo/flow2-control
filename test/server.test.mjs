@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { once } from 'node:events';
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -14,6 +14,12 @@ async function openSession(port) {
   await once(response, 'data');
   return request;
 }
+
+test('Windows PowerShell 5.1 can identify the desktop launcher encoding', async () => {
+  const script = await readFile(new URL('../launch.ps1', import.meta.url), 'utf8');
+  assert.ok(script.startsWith('\uFEFF') || /^[\x00-\x7F]*$/.test(script),
+    'Windows PowerShell 5.1 needs a UTF-8 BOM to read non-ASCII text across system locales');
+});
 
 test('serves the app and stays alive until the last window closes', async () => {
   const server = startServer({ port: 0, graceMs: 30, startupMs: 2000 });

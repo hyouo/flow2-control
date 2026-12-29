@@ -6,15 +6,17 @@ Remap keys, record shortcuts and adjust the backlight on the **Lofree FLOW 2 84*
 
 ## Configure a key
 
-With the keyboard disconnected, click any key in the diagram to try remapping, recording macros and adjusting the backlight. The demo uses sample data and clears your edits when you exit. The editor opens in light mode by default. Use the moon icon at the top right to switch to dark mode and the globe to change languages.
+With the keyboard disconnected, click any key in the diagram to try remapping, recording macros and adjusting the backlight. The demo uses sample data and clears your edits when you exit. Use the moon icon at the top right to switch to dark mode and the globe to change languages.
 
-Switch the keyboard to wired mode and plug it into your computer with a USB data cable. Open the configurator, click **Configure via USB** below the keyboard diagram and choose **Flow2@Lofree**.
+The keyboard finish follows the interface by default. Choose **Silver** or **Graphite** below the keyboard, or open **Device** to change the finish while editing. This preference stays in your browser.
+
+Set the switch on the bottom of the keyboard to the middle position. Connect the keyboard with a USB data cable, open the configurator, click **Connect keyboard** and choose **Flow2@Lofree**.
 
 Try turning **Ins** into **Home**. Pressing **Ins** will then take you to the start of a line in Windows Notepad.
 
 1. **Pick the key.** Press **Fn+N** on the keyboard to select Windows mode. Choose **Windows → Base** in the app, then click **Ins**, just left of **Del** on the diagram.
 2. **Choose what it does.** Click **Home** in the **Keys** list below the diagram.
-3. **Click Save to keyboard.** Once saved, click **Test this key** and press the physical **Ins** key. The tester should show **Home**.
+3. **Click Save to keyboard.** Click **Test this key** and press **Ins** on the keyboard. Look for **Received Home · Matches**.
 
 ![Three arrows point to Ins on the diagram, Home in the list and the Save to keyboard button.](docs/images/remap-en.png)
 
@@ -22,7 +24,7 @@ Try turning **Ins** into **Home**. Pressing **Ins** will then take you to the st
 
 ## Troubleshooting
 
-**The keyboard types, but the USB picker is empty.** Typing works over Bluetooth and 2.4 GHz. To change a setting, switch to wired mode, connect a USB cable that carries data and click **Configure via USB** again. [More help with connections, remaps and backups](docs/guide.en.md#troubleshooting)
+**The keyboard types, but the USB picker is empty.** Typing works over Bluetooth and 2.4 GHz. To change a setting, switch to wired mode, connect a USB cable that carries data and click **Connect keyboard** again. [More help with connections, remaps and backups](docs/guide.en.md#troubleshooting)
 
 **Remapping on a Mac.** Press **Fn+M** on the keyboard and choose **macOS → Base** in the app. Remapping and restoring have been tested on a physical keyboard in Chrome on Windows. Edge on Windows read the keyboard through a read-only HID adapter. Hardware writes and restores on Mac and in Edge on Windows still need testing. [Hardware test results](HARDWARE-TEST.md)
 
@@ -34,4 +36,4 @@ To report a problem, open **Device → Report an issue or test result** in the a
 
 For project inquiries, email <hy200304@gmail.com>.
 
-[Download the site ZIP](https://github.com/hyouo/flow2-control/releases/latest/download/flow2-control-web.zip) · [Open the ZIP locally](docs/guide.en.md#run-the-downloaded-site) · [Run from source](docs/guide.en.md#run-from-source) · [MIT license](LICENSE)
+[Windows launcher](docs/guide.en.md#use-the-windows-launcher) · [Download the site ZIP](https://github.com/hyouo/flow2-control/releases/latest/download/flow2-control-web.zip) · [Open the ZIP locally](docs/guide.en.md#run-the-downloaded-site) · [Run from source](docs/guide.en.md#run-from-source) · [MIT license](LICENSE)

@@ -98,6 +98,17 @@ export function replaceMacro(bytes, count, slot, actions) {
   return packMacros(parts, bytes.length, '宏空间不足，请缩短文本或减少动作。');
 }
 
+export function restoreMacroSlot(bytes, original, count, slot) {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= count) throw new Error(tr('宏槽不存在。'));
+  if (bytes.at(-1) || original.at(-1)) throw new Error(tr('宏写入未完成，请载入写入前的快照恢复。'));
+  const parts = segments(bytes, count);
+  const baseline = segments(original, count);
+  // Keep the firmware's encoding and restore unused bytes when the last edit is gone.
+  parts[slot] = baseline[slot];
+  if (parts.every((part, i) => equalBytes(part, baseline[i]))) return [...original];
+  return packMacros(parts, bytes.length, '宏空间不足，请缩短文本或减少动作。');
+}
+
 export function changedMacros(before, after, count) {
   if (!before || !after) return [];
   let a, b;

@@ -9,6 +9,15 @@ function find(query, options = {}) {
   return assignmentChoices(params, code => formatKeycode(code, params.system)).map(item => item.code);
 }
 
+test('Fn searches put the matching momentary layer first and identify the target system', () => {
+  assert.deepEqual(find('Fn').slice(0, 6), [3, 2, 1, 0, 4, 5].map(i => 0x5220 + i));
+  assert.equal(find('fn', { system: 'mac' })[0], 0x5221);
+  assert.equal(find('Fn', { layerCount: 4 })[0], 0x5220);
+  const [first] = assignmentChoices({ layerCount: 6, query: 'Fn', system: 'windows', kind: 'key' }, formatKeycode);
+  assert.equal(first.label, 'Windows · Fn');
+  assert.equal(first.detail, '按住切换 · 层 3');
+});
+
 test('common actions keep their positions as the physical key changes', () => {
   const common = find('');
   assert.ok(common.includes(0x4a));

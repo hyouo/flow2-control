@@ -3,6 +3,13 @@ export const FLOW2 = Object.freeze({ vendorId: 0x388d, productId: 0x0002, rows: 
 export const COMMAND = Object.freeze({ VERSION: 0x01, GET_KEY: 0x04, SET_KEY: 0x05, SET_LIGHT: 0x07, GET_LIGHT: 0x08, SAVE_LIGHT: 0x09, MACRO_COUNT: 0x0c, MACRO_SIZE: 0x0d, GET_MACRO: 0x0e, SET_MACRO: 0x0f, LAYERS: 0x11, GET_BUFFER: 0x12 });
 
 export class UnsupportedCommandError extends Error {}
+export class ConfigurationConflictError extends Error {}
+export class ReadbackError extends Error {
+  constructor(message, actual) {
+    super(message);
+    this.actual = actual;
+  }
+}
 export const brightnessLevel = (value) => Math.round(value * 4 / 255);
 export const sameLighting = (a, b) => Boolean(a && b && brightnessLevel(a.brightness) === brightnessLevel(b.brightness) && a.effect === b.effect);
 
@@ -224,13 +231,13 @@ export class Flow2Keyboard {
     if (![0, 1].includes(after.effect)) throw new Error(tr('请选择常亮或呼吸模式。'));
     const actual = await this.readLighting();
     const actualLevel = brightnessLevel(actual.brightness);
-    if ((actualLevel !== brightnessLevel(before.brightness) && actualLevel !== brightnessLevel(after.brightness)) || (actual.effect !== before.effect && actual.effect !== after.effect)) throw new Error(tr('背光已发生变化，请重新连接后再保存。'));
+    if ((actualLevel !== brightnessLevel(before.brightness) && actualLevel !== brightnessLevel(after.brightness)) || (actual.effect !== before.effect && actual.effect !== after.effect)) throw new ConfigurationConflictError(tr('背光已发生变化，请重新连接后再保存。'));
     for (const [name, id] of [['brightness', 1], ['effect', 2]]) {
       if (actual[name] !== after[name]) await this.transport.request(COMMAND.SET_LIGHT, [1, id, after[name]]);
     }
     await this.transport.request(COMMAND.SAVE_LIGHT, [1]);
     const result = await this.readLighting();
-    if (!sameLighting(result, after)) throw new Error(tr('背光设置未保存成功，请重新连接读取实际值。'));
+    if (!sameLighting(result, after)) throw new ReadbackError(tr('背光设置未保存成功，请重新连接读取实际值。'), result);
     return result;
   }
 
@@ -245,10 +252,10 @@ export class Flow2Keyboard {
       const { layer, row, col, before, after } = change;
       const current = await this.getKey(layer, row, col);
       if (current !== after) {
-        if (current !== before) throw new Error(tr`层 ${layer} 的键位已被其他配置操作修改，请重新读取后再编辑。`);
+        if (current !== before) throw new ConfigurationConflictError(tr`层 ${layer} 的键位已被其他配置操作修改，请重新读取后再编辑。`);
         await this.transport.request(COMMAND.SET_KEY, [layer, row, col, ...word(after)]);
         const readback = await this.getKey(layer, row, col);
-        if (readback !== after) throw new Error(tr`层 ${layer} 的按键未保存成功。请重新读取键位。`);
+        if (readback !== after) throw new ReadbackError(tr`层 ${layer} 的按键未保存成功。请重新读取键位。`, readback);
       }
       completed += 1;
       onApplied(change, completed, changes.length);

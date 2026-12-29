@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ViaTransport, Flow2Keyboard, COMMAND, FLOW2 } from '../public/via.js';
+import { ViaTransport, Flow2Keyboard, ConfigurationConflictError, ReadbackError, COMMAND, FLOW2 } from '../public/via.js';
 
 class FakeHid extends EventTarget {
   constructor(respond) {
@@ -177,7 +177,9 @@ test('does not report a write as saved when firmware ignores it', async () => {
   const keyboard = new Flow2Keyboard(device);
   await keyboard.connect();
   let applied = 0;
-  await assert.rejects(keyboard.applyChanges([{ layer: 2, row: 3, col: 0, before: memory[225], after: 0x29 }], () => applied++), /未保存成功/);
+  await assert.rejects(keyboard.applyChanges([{ layer: 2, row: 3, col: 0, before: memory[225], after: 0x29 }], () => applied++), {
+    constructor: ReadbackError, actual: memory[225], message: /未保存成功/,
+  });
   assert.equal(applied, 0);
   await keyboard.close();
 });
@@ -196,7 +198,7 @@ test('preserves an external change instead of overwriting stale data', async () 
   await keyboard.connect();
   const before = memory[0];
   memory[0] = 0x2a;
-  await assert.rejects(keyboard.applyChanges([{ layer: 0, row: 0, col: 0, before, after: 0x29 }]), /其他配置操作/);
+  await assert.rejects(keyboard.applyChanges([{ layer: 0, row: 0, col: 0, before, after: 0x29 }]), ConfigurationConflictError);
   assert.equal(memory[0], 0x2a);
   assert.ok(device.sent.every((packet) => packet[0] !== COMMAND.SET_KEY));
   await keyboard.close();
@@ -341,6 +343,17 @@ test('a failed macro verification leaves invocation disabled and never reports s
   await keyboard.close();
 });
 
+test('a backlight conflict before writing is different from a failed readback', async () => {
+  const { device, lighting } = memoryDevice();
+  const keyboard = new Flow2Keyboard(device);
+  await keyboard.connect();
+  const before = await keyboard.readLighting();
+  lighting.brightness = 64;
+  await assert.rejects(keyboard.applyLighting(before, { brightness: 192, effect: 0 }), ConfigurationConflictError);
+  assert.ok(!device.sent.some(packet => packet[0] === COMMAND.SET_LIGHT || packet[0] === COMMAND.SAVE_LIGHT));
+  await keyboard.close();
+});
+
 test('backlight write is saved and read back, and ignored writes are reported', async () => {
   for (const ignoreWrites of [false, true]) {
     const { device, lighting } = memoryDevice({ ignoreWrites });
@@ -348,7 +361,9 @@ test('backlight write is saved and read back, and ignored writes are reported', 
     await keyboard.connect();
     const before = await keyboard.readLighting();
     const after = { brightness: 128, effect: 1 };
-    if (ignoreWrites) await assert.rejects(keyboard.applyLighting(before, after), /未保存成功/);
+    if (ignoreWrites) await assert.rejects(keyboard.applyLighting(before, after), {
+      constructor: ReadbackError, actual: before, message: /未保存成功/,
+    });
     else { assert.deepEqual(await keyboard.applyLighting(before, after), { brightness: 127, effect: 1 }); assert.deepEqual(lighting, { brightness: 127, effect: 1 }); }
     assert.ok(device.sent.some((packet) => packet[0] === COMMAND.SAVE_LIGHT));
     await keyboard.close();
