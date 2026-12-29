@@ -4,7 +4,11 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [windows-latest, macos-26-intel]
+        include:
+          - os: windows-latest
+            browser: chromium
+          - os: macos-26-intel
+            browser: chromium-headless-shell
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -14,7 +18,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npx --no-install playwright-core install chromium
+      - run: npx --no-install playwright-core install ${{ matrix.browser }}
       - run: npm run test:browser
         env:
-          FLOW2_BROWSER: chromium
+          FLOW2_BROWSER: ${{ matrix.browser }}
