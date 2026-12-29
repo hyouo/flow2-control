@@ -80,6 +80,27 @@ test('concurrent callers send one request at a time', async () => {
   await transport.close();
 });
 
+test('USB failures preserve diagnostic causes and give a localized recovery action', async () => {
+  const openError = new Error('Failed to open device');
+  const sendError = new Error('Failed to send report');
+  const device = new FakeHid(() => { throw sendError; });
+  const transport = new ViaTransport(device);
+  device.open = async () => { throw openError; };
+  await assert.rejects(transport.open(), { cause: openError, message: /无法打开键盘.*USB/ });
+  assert.equal(device.sent.length, 0);
+  delete device.open;
+  await transport.open();
+  const results = await Promise.allSettled([transport.request(1), transport.request(0x11)]);
+  for (const result of results) {
+    assert.equal(result.status, 'rejected');
+    assert.equal(result.reason.cause, sendError);
+    assert.match(result.reason.message, /USB.*重新连接/);
+    assert.doesNotMatch(result.reason.message, /Failed to send/);
+  }
+  assert.equal(device.sent.length, 1);
+  await transport.close();
+});
+
 test('a timed-out connection stops queued commands instead of retrying forever', async () => {
   const device = new FakeHid();
   const transport = new ViaTransport(device, { timeoutMs: 15 });

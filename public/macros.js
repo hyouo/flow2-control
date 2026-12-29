@@ -43,6 +43,36 @@ export function decodeMacros(bytes, count) {
   return segments(bytes, count).map(decodeMacro);
 }
 
+// Backup previews can still compare other slots when one contains an unknown action.
+export function previewMacros(bytes, count) {
+  if (bytes.at(-1)) return [];
+  let slots;
+  try { slots = segments(bytes, count); }
+  catch { return []; }
+  return slots.map(data => {
+    try { return decodeMacro(data); }
+    catch { return null; }
+  });
+}
+
+// Trim shared ends first so adding one step doesn't mark every subsequent step.
+export function changedStepRanges(before, after) {
+  const same = (a, b) => a.type === b.type && a.value === b.value;
+  const ranges = [];
+  let i = 0, left = before.length, right = after.length;
+  while (i < left && i < right && same(before[i], after[i])) i++;
+  while (left > i && right > i && same(before[left - 1], after[right - 1])) { left--; right--; }
+  // Different-length edits can be ambiguous. Show the span without guessing pairings.
+  if (left !== right) return [{ start: i, left, right }];
+  while (i < left) {
+    const start = i;
+    while (i < left && !same(before[i], after[i])) i++;
+    ranges.push({ start, left: i, right: i });
+    while (i < left && same(before[i], after[i])) i++;
+  }
+  return ranges;
+}
+
 function validateKey(code) {
   if (!Number.isInteger(code) || code < 4 || code > 255) throw new Error(tr('宏按键无效。'));
 }

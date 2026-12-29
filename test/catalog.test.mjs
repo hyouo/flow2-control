@@ -25,6 +25,27 @@ test('common actions keep their positions as the physical key changes', () => {
   assert.deepEqual(find('', { selected: 0x04 }), [...common, 0x04]);
 });
 
+test('both Fn layers keep inheritance available after assigning an ordinary key', () => {
+  for (const layer of [1, 3]) {
+    const inherited = find('', { layer, selected: 1 });
+    assert.ok(inherited.includes(0x4a));
+    assert.deepEqual(inherited, find('', { layer, selected: 0x4a }));
+    assert.equal(inherited.filter(code => code === 1).length, 1);
+    assert.deepEqual(find('沿用基础层', { layer }), [1]);
+  }
+  assert.ok(!find('', { layer: 2 }).includes(1));
+  assert.ok(!find('', { layer: 1, layerCount: 4 }).includes(1));
+});
+
+test('arrow names and fullwidth or ordinary minus signs resolve to the intended action', () => {
+  for (const query of ['向上', '上箭头', 'Up Arrow', '↑']) assert.equal(find(query)[0], 0x52);
+  assert.equal(find('向上翻页')[0], 0x4b);
+  assert.equal(find('向下')[0], 0x51);
+  for (const query of ['音量-', '音量−', '音量－', '调低音量', 'Volume Down']) assert.equal(find(query)[0], 0xaa);
+  assert.equal(find('背光-')[0], 0x7803);
+  assert.equal(find('－')[0], 0x2d);
+});
+
 test('search across categories ranks full labels before partial matches and accepts key legends', () => {
   assert.equal(find('F1', { group: '媒体灯光' })[0], 0x3a);
   assert.equal(find('Bksp')[0], 0x2a);
@@ -52,6 +73,9 @@ test('Mac search accepts modifier names, sides, shortcuts and Return', () => {
 
 test('modifier choices list each shortcut once and keep preset names searchable', () => {
   const ctrl = { kind: 'chord', side: 'left', mask: 1 };
+  assert.deepEqual(find('C', ctrl), [0x0106]);
+  assert.deepEqual(find('Ｓ', { ...ctrl, side: 'right', mask: 3 }), [0x1316]);
+  assert.deepEqual(find('⌘C', { ...ctrl, system: 'mac', mask: 8 }), [0x0806]);
   assert.equal(find('', ctrl).filter(code => code === 0x0106).length, 1);
   assert.deepEqual(find('Ctrl+C', ctrl).filter(code => code === 0x0106), [0x0106]);
   assert.deepEqual(find('复制', ctrl), [0x0106]);

@@ -4,17 +4,17 @@
 
 ## Select and search
 
-With the keyboard disconnected, click a key or choose **Try demo** to practice on a sample layout. You can view and export existing profiles. Demo edits disappear when you exit. Exit the demo and connect over USB to configure the hardware.
+Select a key in the diagram to try remapping it on a sample layout. You can also choose **Try a key** and use the arrow keys to select a key. You can view and export existing profiles. Demo edits disappear when you exit. Exit the demo and connect over USB to configure the hardware.
 
 On desktop, select **Ins** and hover over **Home** in the action list. The diagram previews **Ins → Home**. Move away to dismiss the preview or click to update the draft. In **Matrix** mode the diagram shows coordinates and keycodes instead.
 
 On narrow screens, the entire keyboard fits by default. Tap **Zoom in** to bring the selected key into view. Swipe left or right to find a key, or up and down if some rows are out of view. Tap **Fit keyboard** to return to the overview.
 
-Select **Matrix** below the keyboard to show the zero-based row and column on each key. Hover over **Ins** to see `R0 · C13`. When connected or in the demo, the status bar also shows the current layer’s keycode. Remapping **Ins** to **Home** changes the draft value to `0x004A`.
+In the demo or while connected, select **Matrix** below the keyboard to see each key’s row and column, starting at zero. Before connecting, open **Device** and choose **Show matrix positions**. Hover over **Ins** to see `R0 · C13`. When connected or in the demo, the status bar also shows the current layer’s keycode. Remapping **Ins** to **Home** changes the draft value to `0x004A`.
 
-On desktop, press Tab to focus the keyboard diagram, use the arrow keys to pick a key and press Enter to search. Try **Bksp**, **PgDn**, **ArrowLeft**, **Copy** or **0x004A**. Press Enter to use the first match or press ↓ to browse results with the arrow keys. Home and End jump to the first and last results. Tab leaves the entire list. Press Esc to return to the search field and again to clear it.
+On desktop, press Tab to focus the keyboard diagram, use the arrow keys to pick a key and press Enter to search. Try **Bksp**, **PgDn**, **ArrowLeft**, **Volume Down**, **Copy** or **0x004A**. Press Enter to use the first match or press ↓ to browse results with the arrow keys. Home and End jump to the first and last results. Tab leaves the entire list. Press Esc to return to the search field and again to clear it.
 
-Your search stays in place when you switch between **Keys**, **Chords** and **Macros**. On a six-layer OE927, searching for **Fn** shows the current system’s Fn layer first. Windows uses layer 3 and macOS uses layer 1. To move Fn, assign it to a new key before changing the original. The app asks you to confirm before you remove the last Fn key or assign an empty macro.
+Your search stays in place when you switch between **Keys**, **Chords** and **Macros**. On a six-layer OE927, searching for **Fn** shows the current system’s Fn layer first. Windows uses layer 3 and macOS uses layer 1. On either Fn layer, open **Common actions** and choose **From base** to inherit that key’s base assignment. To move Fn, assign it to a new key before changing the original. The app asks you to confirm before you remove the last Fn key or assign an empty macro.
 
 ## Copy with one key
 
@@ -34,7 +34,7 @@ An unnamed slot shows its action count. Select a step number to insert an action
 
 Press Tab to enter the sequence. Up and Down move between steps. Home and End jump to the first and last steps. Press Enter to edit, then Tab to reach the move and delete buttons. When editing text or a delay, press Enter to apply the value or Esc to cancel the edit. From the step number, press Tab to leave the sequence. **Skip to add actions** takes you straight to the text field.
 
-When naming a macro, press Enter or leave the field to update the draft. Press Esc while typing to cancel the rename. On narrow screens, tap **Rename** to change the name or **More** to copy or clear the macro and check the remaining space.
+Click the pencil next to a macro’s name to rename it. Press Enter to confirm or Esc to cancel. Select **More** to copy or clear a macro. Copying an empty macro clears the destination slot. Review the keys that use that slot before you confirm.
 
 ## Restore a key
 
@@ -52,11 +52,13 @@ After saving a single key assignment, select **Test this key**. If you remapped 
 
 Press Esc to end a regular test. If you’re testing Esc itself, the app records it. Press Tab or choose **End test** to stop. Select **Back to previous test** to continue an earlier session. When clearing an unsaved test, choose **Save and clear** to keep a copy, or cancel to keep testing.
 
+To include the current run in a download, select **Save run** first. The export button shows how many saved runs the file will include. Each run holds up to 500 events, and the browser keeps the last 20 saved runs.
+
 ## Backlight and touch strip
 
-Open **Backlight**, choose a brightness level and a steady or breathing effect, then click **Save to keyboard**. The preview shows the selected finish and white backlight in low light.
+Open **Backlight**, choose a brightness level and a steady or breathing effect, then click **Save to keyboard**. At zero brightness the backlight is off. Raise the brightness to see the selected effect.
 
-Click the right edge of the keyboard diagram for the touch strip guide. Choose **System volume** or **Display brightness** to replay the gesture. On the physical keyboard, swipe toward the USB-C port to raise the volume or away from it to lower the volume. Hold Fn while swiping to adjust display brightness, or hold **Fn+Space** for about three seconds to turn the strip on or off. The guide shows the factory layout. If you moved Fn, look below the diagram for its current position.
+Click the right edge of the keyboard diagram for the touch strip guide. Choose **System volume** or **Display brightness** to replay the gesture. On the physical keyboard, swipe toward the USB-C port to raise the volume or away from it to lower the volume. Hold Fn while swiping to adjust display brightness, or hold **Fn+Space** for about three seconds to turn the strip on or off. If you moved Fn, the diagram marks the position last read from or saved to the keyboard. Check that the gestures work on the keyboard after remapping.
 
 ## Pair over Bluetooth
 
@@ -66,7 +68,7 @@ In wireless mode, hold **Fn+1**, **Fn+2** or **Fn+3** until the blue light flash
 
 The keyboard stores one active configuration. Your browser keeps your other named profiles, macro names and unfinished edits. On your first visit to **Profiles**, click **View navigation sample** to explore a profile without a keyboard.
 
-Choose **Review** to see keyboard settings and local macro names in separate groups. Select a row with a chevron to return to the key and layer, macro slot or backlight control. While editing, use the curved arrow on the right to revert just that item. Expand **Full action sequence** to inspect a long macro.
+Choose **Review** to see keyboard settings and local macro names in separate groups. Select a row with a chevron to return to the key and layer, macro slot or backlight control. While editing, use the curved arrow on the right to revert just that item. The preview highlights the steps that changed in each macro. Expand **Full action sequence** to compare all steps.
 
 If only macro names have changed, click **Save in this browser**. For keys, macro actions or lighting, click **Save to keyboard**. If the keyboard updated but the names didn’t save, **Try again** saves only the names.
 
@@ -77,8 +79,9 @@ To move saved settings, open **Profiles** and click **Export backup**. To includ
 ## If a save or connection is interrupted
 
 - If your latest changes are only in this window, use **Export draft** before reloading. An earlier version may be all the browser can restore.
+- If the browser still has a draft after a reload, choose **View draft in this browser** on the home screen to export it from **Profiles**. You can do this without the keyboard.
 - Select **Reconnect**, then **Restore draft** to review the remaining changes. If the keyboard already matches your draft, choose **Done**.
-- During editing you can undo **Discard all**. When disconnected or recovering an earlier draft, **Discard draft…** shows what you’ll lose. Confirming permanently removes the draft. Your keyboard settings stay as they are.
+- If you choose **Revert all** while editing, select **Undo** in the message to get your changes back. When disconnected or recovering an earlier draft, **Discard draft…** shows what you’ll lose. Confirming permanently removes the draft. Your keyboard settings stay as they are.
 
 ## Troubleshooting
 

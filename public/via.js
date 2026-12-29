@@ -35,7 +35,12 @@ export class ViaTransport {
 
   async open() {
     if (!this.closed) return;
-    if (!this.device.opened) await this.device.open();
+    if (!this.device.opened) {
+      try { await this.device.open(); }
+      catch (cause) {
+        throw new Error(tr('无法打开键盘。请检查 USB 数据线，关闭其他键盘配置页面后重试。'), { cause });
+      }
+    }
     this.closed = false;
     this.failure = null;
     this.device.addEventListener('inputreport', this.onReport);
@@ -93,7 +98,7 @@ export class ViaTransport {
       const timer = setTimeout(() => pending.finish(new Error(tr('键盘没有及时回应。请关闭其他键盘配置页面，再重新连接。'))), this.timeoutMs);
       this.pending = pending;
       Promise.resolve().then(() => this.device.sendReport(0, packet)).catch((error) => {
-        pending.finish(new Error(tr`USB 通信失败：${error.message}`));
+        pending.finish(new Error(tr('USB 通信中断。请重新连接键盘并核对设置。'), { cause: error }));
       });
     });
   }

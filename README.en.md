@@ -8,9 +8,9 @@ Remap keys, record shortcuts and adjust the backlight on the **Lofree FLOW 2 84*
 
 With the keyboard disconnected, click any key in the diagram to try remapping, recording macros and adjusting the backlight. The demo uses sample data and clears your edits when you exit. Use the moon icon at the top right to switch to dark mode and the globe to change languages.
 
-The keyboard finish follows the interface by default. Choose **Silver** or **Graphite** below the keyboard, or open **Device** to change the finish while editing. This preference stays in your browser.
+The keyboard finish follows light and dark mode by default. Choose **Silver** or **Graphite** below the keyboard. To switch back to automatic changes, open **Device** and select **Match the interface**. This preference stays in your browser.
 
-Set the switch on the bottom of the keyboard to the middle position. Connect the keyboard with a USB data cable, open the configurator, click **Connect keyboard** and choose **Flow2@Lofree**.
+Set the switch on the bottom of the keyboard to the middle position. Connect the keyboard with a USB data cable, open the configurator, click **Connect keyboard** and choose **Flow2@Lofree**. The dot beside the model name and the light at the top right of the keyboard diagram turn blue when connected.
 
 Try turning **Ins** into **Home**. Pressing **Ins** will then take you to the start of a line in Windows Notepad.
 
