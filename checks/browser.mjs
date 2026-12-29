@@ -85,6 +85,7 @@ const browser = await chromium.launch({
   channel: process.env.FLOW2_BROWSER || 'chrome', headless: true, ignoreDefaultArgs: ['--hide-scrollbars'],
 });
 const base = 'http://127.0.0.1:' + server.address().port + prefix;
+const actionTimeout = process.env.CI ? 30000 : 6000;
 const errors = [];
 async function capture(page, name) {
   if (!process.env.FLOW2_SCREENSHOTS) return;
@@ -97,7 +98,7 @@ async function checkKeyboardNavigation() {
   await context.addInitScript(installSample, { maps, macros });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(actionTimeout);
   const q = selector => page.locator(selector);
   await page.goto(base);
   await q('#keyboard .key').first().waitFor();
@@ -179,7 +180,7 @@ async function checkVerificationAndRecovery() {
   const context = await browser.newContext({ locale:'zh-CN', viewport:{width:1280,height:620}, reducedMotion:'reduce' });
   await context.addInitScript(installSample, { maps, macros: Array(2976).fill(0) });
   const page = await context.newPage();
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(actionTimeout);
   page.on('pageerror', e => errors.push(e.message));
   const q = s => page.locator(s);
   const click = s => q(s).click();
@@ -270,9 +271,8 @@ async function checkVerificationAndRecovery() {
   await click('#connect'); await q('#connection-dot.online').waitFor({state:'detached'});
   assert.deepEqual(await lights(),unlit);
   await click('#review'); await click('#discard-all');
-  const file = page.waitForEvent('download');
-  await click('#action-export');
-  assert.equal(JSON.parse(await readFile(await (await file).path(),'utf8')).keymaps[2][13], 0x4a);
+  const [file] = await Promise.all([page.waitForEvent('download'), click('#action-export')]);
+  assert.equal(JSON.parse(await readFile(await file.path(),'utf8')).keymaps[2][13], 0x4a);
   await click('#action-cancel'); await click('#review-save');
   await q('#recovery-banner').waitFor();
   await click('#ignore-draft'); await click('#action-cancel');
@@ -288,7 +288,7 @@ async function checkTouchLayout() {
   await context.addInitScript(installSample, { maps, macros });
   const page = await context.newPage();
   page.on('pageerror', e => errors.push(e.message));
-  page.setDefaultTimeout(5000);
+  page.setDefaultTimeout(actionTimeout);
   const q = selector => page.locator(selector);
   await page.goto(base);
   await q('#keyboard .key').first().waitFor();
@@ -354,7 +354,7 @@ try {
   const context = await browser.newContext({ locale: 'zh-CN', viewport:{width:1440,height:900}, reducedMotion:'reduce' });
   await context.addInitScript(installSample, { maps, macros });
   const page = await context.newPage();
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(actionTimeout);
   page.on('pageerror', e => errors.push(e.message));
   const remote = [];
   context.on('request', r => { if (!r.url().startsWith(base) && !r.url().startsWith('blob:')) remote.push(r.url()); });
@@ -585,7 +585,7 @@ try {
 
   const ui = await context.newPage();
   ui.on('pageerror', e => errors.push(e.message));
-  ui.setDefaultTimeout(6000);
+  ui.setDefaultTimeout(actionTimeout);
   const el = s => ui.locator(s);
   const go = async name => {
     const button = el('[data-view="' + name + '"]');
