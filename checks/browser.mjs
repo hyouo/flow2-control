@@ -248,6 +248,28 @@ async function checkKeyboardNavigation() {
   });
   assert.deepEqual(duringFade, {fading:true, reachable:84, finish:'silver'});
   await page.emulateMedia({ reducedMotion:'reduce' });
+  // Both the compact board and the low-light preview have their own case shadows.
+  for (const [view,width,height] of [['keymap',390,844],['lighting',1366,768]]) {
+    await page.setViewportSize({width,height});
+    await q('[data-view=' + view + ']').click();
+    await page.emulateMedia({ reducedMotion:'no-preference' });
+    const shadows = await q('#device-stage .keyboard-body:visible').evaluate(board => {
+      const current = () => getComputedStyle(board).boxShadow;
+      const start = current();
+      document.getElementById('theme').click();
+      const transitions = board.getAnimations();
+      for (const transition of transitions) {
+        transition.pause();
+        transition.currentTime = transition.effect.getTiming().duration / 2;
+      }
+      const mid = current();
+      for (const transition of transitions) transition.finish();
+      return [start, mid, current()];
+    });
+    assert.equal(new Set(shadows).size, 3, view + ' case shadow jumped between finishes');
+    await page.emulateMedia({ reducedMotion:'reduce' });
+  }
+  await q('[data-view=keymap]').click();
   assert.equal(await page.evaluate(() => navigator.hid.device.reportCount), 0);
   await q('#guide-demo').press('Enter');
   await q('#keyboard .key:focus').waitFor();
