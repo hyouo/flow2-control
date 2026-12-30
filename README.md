@@ -2,7 +2,16 @@
 
 用浏览器给**洛斐 FLOW 2 84** 改键、录制快捷键、调节背光。支持标准美式布局（ANSI），型号 **OE927**。改好的键位存在键盘里，拔掉线换回蓝牙或 2.4G 也能用。
 
-**[用桌面 Chrome 或 Edge 打开配置器](https://hyouo.github.io/flow2-control/)** · [English](README.en.md)
+**[用桌面 Chrome 或 Edge 打开配置器](https://hyouo.github.io/flow2-control/)** · [使用指南](docs/guide.md) · [English](README.en.md)
+
+<a href="https://hyouo.github.io/flow2-control/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow2-dark-zh.png">
+    <img src="docs/images/flow2-light-zh.png" alt="FLOW2 Control 键位分配界面，FLOW 2 84 已连接，右上角的指示灯亮蓝光。" width="1160">
+  </picture>
+</a>
+
+[雾银色](docs/images/flow2-light-zh.png) · [石墨色](docs/images/flow2-dark-zh.png)
 
 ## 使用
 

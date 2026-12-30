@@ -2,7 +2,16 @@
 
 Remap keys, record shortcuts and adjust the backlight on the **Lofree FLOW 2 84** in your browser. It supports the **standard US ANSI model (OE927)**. Your saved key assignments work over Bluetooth and 2.4 GHz when you unplug the cable.
 
-**[Open the configurator in desktop Chrome or Edge](https://hyouo.github.io/flow2-control/)** · [中文](README.md)
+**[Open the configurator in desktop Chrome or Edge](https://hyouo.github.io/flow2-control/)** · [User guide](docs/guide.en.md) · [中文](README.md)
+
+<a href="https://hyouo.github.io/flow2-control/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow2-dark-en.png">
+    <img src="docs/images/flow2-light-en.png" alt="The FLOW2 Control keymap with a connected FLOW 2 84. The blue indicator is at the top right of the keyboard." width="1160">
+  </picture>
+</a>
+
+[Silver](docs/images/flow2-light-en.png) · [Graphite](docs/images/flow2-dark-en.png)
 
 ## Configure a key
 
