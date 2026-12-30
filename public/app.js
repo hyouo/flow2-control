@@ -129,6 +129,7 @@ function setBusy(value, message = '') {
   const status = value ? 'busy' : state.demo ? 'demo' : state.connected ? 'online' : '';
   $('connection-dot').className = 'dot ' + status;
   $('device-stage').classList.toggle('online', state.connected);
+  $('finish-preview').classList.toggle('online', state.connected);
   $('connection-label').textContent = value ? message || tr('处理中') : state.demo ? tr('试用中 · 不写入键盘') : state.connected ? tr('USB 已连接') : tr('USB 未连接');
   renderControls();
 }
@@ -226,9 +227,9 @@ function draftKeySummary({ layer, index }, includeLayer) {
   return prefix + physicalLabel(key, layer) + ' → ' + mappingAt(state.draft, layer, index, state.macroNames).description;
 }
 
-function selectSegment(button, selected) {
+function selectSegment(button, selected, focusable = selected) {
   button.setAttribute('aria-pressed', String(selected));
-  button.tabIndex = selected ? 0 : -1;
+  button.tabIndex = focusable ? 0 : -1;
 }
 
 // Each group is a single Tab stop. Moving within it selects the new view or setting.
@@ -269,7 +270,6 @@ function showView(name, opener) {
   const inWorkbench = keyView || name === 'macros' || name === 'lighting';
   if (inWorkbench) state.workbenchView = name;
   if (name !== 'keymap') state.assigningMacro = null;
-  $('module-tabs').hidden = !inWorkbench;
   for (const title of document.querySelectorAll('[data-view-title]')) title.hidden = title.dataset.viewTitle !== name;
   $('workbench').hidden = inWorkbench;
   $('device-stage').hidden = !keyView && name !== 'lighting';
@@ -289,7 +289,10 @@ function showView(name, opener) {
   if (name === 'lighting') renderLighting();
   if (keyView) { renderKeyboard(); renderInspector(); }
   renderControls();
-  document.querySelectorAll('#module-tabs button').forEach((button) => selectSegment(button, button.dataset.view === name));
+  // Keep the last workspace tab reachable while a utility page is open.
+  for (const button of $('module-tabs').querySelectorAll('button')) {
+    selectSegment(button, button.dataset.view === name, button.dataset.view === state.workbenchView);
+  }
   document.querySelectorAll('.main-nav button').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.view === name)));
   if (changed || opener === $('test-saved-key')) {
     $('view-scroll').scrollTop = 0;
@@ -342,7 +345,7 @@ function renderControls() {
   $('connect-label').textContent = tr(state.demo ? '退出试用' : !navigator.hid ? 'USB 配置不可用' : state.connected ? '断开连接' : '连接键盘');
   $('refresh').hidden = state.demo;
   $('refresh').disabled = !state.connected || locked || count > 0;
-  $('refresh').title = count ? tr('先保存或撤销待保存的修改') : tr('从键盘重新读取所有层');
+  $('refresh').title = count ? tr('请先保存或撤销更改') : tr('从键盘重新读取所有层');
   $('export-diagnostics').disabled = state.demo;
   $('export').disabled = state.demo || !state.baseline || state.busy;
   $('import').disabled = locked;
@@ -446,7 +449,7 @@ function renderSavebar(keys, count, hardware, locked) {
   $('quick-export').disabled = locked;
   $('save').hidden = state.demo || !count;
   $('review-save').hidden = state.demo;
-  $('review-title').textContent = tr(state.demo ? '试用修改' : reconnect ? '已断开连接' : '待保存的更改');
+  $('review-title').textContent = tr(state.demo ? '试用更改' : reconnect ? '已断开连接' : '待保存的更改');
   $('save').textContent = $('review-save').textContent = tr(state.busy ? '处理中…' : saveLabel);
   $('save').disabled = $('review-save').disabled = locked || !count || (reconnect && !navigator.hid);
   let note = tr('保存前会保留快照。写入完成后逐项读取确认。');
@@ -454,7 +457,7 @@ function renderSavebar(keys, count, hardware, locked) {
   const inspectingChange = state.view === 'keymap' && keys[0]?.layer === state.layer && keys[0].index === state.selected?.index && state.assigningMacro === null;
   let subtitle = delivery || (!inspectingChange && keys.length === 1 && count === 1 ? draftKeySummary(keys[0], true) : '');
   if (state.demo) {
-    title = tr`试用修改 · ${count} 项`;
+    title = tr`试用更改 · ${count} 项`;
     note = subtitle = tr('退出试用会清除这些更改。');
   } else if (localOnly) {
     title = tr`宏名称 · ${count} 个`;
@@ -498,7 +501,7 @@ function renderSavebar(keys, count, hardware, locked) {
 function renderStageTools(keys, editing, editable, locked) {
   $('matrix-view').hidden = state.view !== 'keymap' || (!state.baseline && !state.matrix);
   $('system-layer').disabled = locked;
-  $('pending-caption').textContent = $('dirty-caption').textContent = tr(state.demo ? '预览' : '待写入');
+  $('pending-caption').textContent = $('dirty-caption').textContent = tr(state.demo ? '预览' : '待保存');
   const editingLayer = state.view === 'keymap' && Boolean(state.draft);
   $('layer-controls').hidden = !editingLayer;
   $('history-actions').hidden = !editing || !['keymap','macros','lighting'].includes(state.view);
@@ -584,6 +587,10 @@ $('zoom-view').addEventListener('click', () => {
 });
 
 function buildKeyboard() {
+  // Fade the two finishes behind a single, always-interactive set of keys.
+  const keybed = document.createElement('div');
+  keybed.className = 'keyboard keybed';
+  keybed.setAttribute('aria-hidden', 'true');
   for (const [rowIndex, line] of state.layout.entries()) {
     const row = document.createElement('div');
     const lightRow = document.createElement('div');
@@ -614,7 +621,9 @@ function buildKeyboard() {
       const cap = document.createElement('span');
       cap.className = button.className;
       cap.style.setProperty('--span', key.width * 4);
-      finishRow.append(cap.cloneNode(false));
+      const blank = cap.cloneNode(false);
+      blank.classList.replace('key', 'blank-cap');
+      finishRow.append(blank);
       const legend = document.createElement('span');
       legend.className = 'key-face';
       printLegend(legend, key.physical);
@@ -631,9 +640,13 @@ function buildKeyboard() {
     }
     $('keyboard').append(row);
     $('light-keyboard').append(lightRow);
-    $('finish-preview').append(finishRow);
+    keybed.append(finishRow);
     $('test-board').append(testRow);
   }
+  const graphite = keybed.cloneNode(true);
+  graphite.classList.add('graphite');
+  $('keyboard').before(keybed, graphite);
+  $('finish-preview').append(keybed.cloneNode(true), graphite.cloneNode(true));
   state.keys = state.layout.flat();
   // Opening the raw code field can reduce the visible portion of the enlarged board.
   new ResizeObserver(() => {
@@ -814,7 +827,7 @@ function renderKeyboard() {
     if (button.tabIndex !== tabIndex || !button.hasAttribute('tabindex')) button.tabIndex = tabIndex;
     const action = mapping && mapping.description !== physical ? mapping.description + ' · ' : '';
     const title = mapping ? action + hexCode(mapping.code) : state.baseline ? '' : tr('点按任意键帽即可试用');
-    const name = (matrix ? key.position + ' · ' : '') + physical + (changed ? ' · ' + tr(state.demo ? '预览' : '待写入') : '');
+    const name = (matrix ? key.position + ' · ' : '') + physical + (changed ? ' · ' + tr(state.demo ? '预览' : '待保存') : '');
     if (button.title !== title) button.title = title;
     if (button.ariaLabel !== name) button.ariaLabel = name;
   }
@@ -1127,7 +1140,7 @@ function renderLighting() {
   }
   const status = $('light-status');
   const level = light ? brightnessLevel(light.brightness) : null;
-  $('light-effect-title').textContent = tr(level === 0 ? '点亮时的效果' : '灯光效果');
+  $('light-effect-title').textContent = tr(level === 0 ? '点亮时的效果' : '背光效果');
   if (!light) status.textContent = state.baseline ? unavailableSetting('lighting') : tr('连接后读取当前设置。');
   else if (lightChanged()) status.textContent = staysOff(state.lightBase, light)
     ? tr`保持熄灯，点亮时由${effectLabel(state.lightBase)}改为${effectLabel(light)}。`
@@ -1591,7 +1604,7 @@ function reviewItem(item) {
   if (hasEditor() && item.kind !== 'memory' && !(item.kind === 'macro' && (state.macroBase.at(-1) || state.macroDraft.at(-1)))) {
     const undo = document.createElement('button');
     undo.className = 'change-undo icon-button';
-    undo.title = tr('撤销此项修改');
+    undo.title = tr('撤销此项更改');
     undo.setAttribute('aria-label', tr('撤销') + ' · ' + item.title);
     undo.append(keyIcon('undo'));
     undo.disabled = !editable();
@@ -1999,8 +2012,8 @@ async function save() {
       const result = hardware === 1 ? tr(list.length ? '键位已保存到键盘' : '已保存到键盘') : tr`已将 ${hardware} 项更改保存到键盘`;
       notice(result + '\n' + nameFailureMessage(submitted.macroNames), 'error');
     }
-    const verified = hardware + names === 1 ? tr('已保存并确认 1 项修改。') : tr`已保存并确认 ${hardware + names} 项修改。`;
-    log(namesSaved ? verified : tr('已读回设备修改，宏名称仍待保存。'));
+    const verified = hardware + names === 1 ? tr('已保存并确认 1 项更改。') : tr`已保存并确认 ${hardware + names} 项更改。`;
+    log(namesSaved ? verified : tr('键盘上的更改已确认，宏名称仍待保存。'));
     state.saveInterrupted = false;
     history.reset(baseConfiguration());
     history.record(draftConfiguration());
@@ -2053,7 +2066,7 @@ function importBackup(text, source, profileId) {
     const count = dirtyCount();
     showView('keymap');
     renderCatalog();
-    const loaded = count === 1 ? tr`${source}已载入，1 项修改等待保存。` : tr`${source}已载入，${count} 项修改等待保存。`;
+    const loaded = count === 1 ? tr`${source}已载入，1 项更改待保存。` : tr`${source}已载入，${count} 项更改待保存。`;
     const status = count ? loaded : tr('这份方案与键盘当前配置一致。');
     notice(status, 'success');
     log(status);
@@ -2907,7 +2920,7 @@ $('discard').addEventListener('click', () => {
   state.draft = cloneKeymaps(state.baseline);
   finishEdit();
   if ($('review-dialog').open) $('close-review').focus();
-  else notice(tr('已撤销未保存的键位修改。'));
+  else notice(tr('已撤销未保存的键位更改。'));
 });
 $('search').addEventListener('focus', () => choicePreview.remove());
 $('search').addEventListener('input', renderCatalog);

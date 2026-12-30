@@ -218,6 +218,37 @@ async function checkKeyboardNavigation() {
   await q('#workbench').click();
   await q('#theme').click();
   assert.equal(await q('html').getAttribute('data-finish'),'silver');
+  assert.equal(await q('#layout-preview').evaluate(board => board.getAnimations({subtree:true}).length), 0,
+    'reduced motion should apply the new finish immediately');
+
+  await page.emulateMedia({ reducedMotion:'no-preference' });
+  const duringFade = await page.evaluate(() => {
+    const theme = document.querySelector('#theme');
+    const board = document.querySelector('#layout-preview');
+    const keys = [...board.querySelectorAll('button.key')];
+    const centers = keys.map(key => {
+      const {x,y,width,height} = key.getBoundingClientRect();
+      return [x + width / 2, y + height / 2];
+    });
+    theme.click();
+    // Sample an intermediate frame without depending on the test machine's frame rate.
+    const animations = board.getAnimations({subtree:true});
+    for (const animation of animations) {
+      animation.pause();
+      animation.currentTime = animation.effect.getTiming().duration / 2;
+    }
+    const fading = animations.some(animation => {
+      if (animation.transitionProperty !== 'opacity') return false;
+      const opacity = Number(getComputedStyle(animation.effect.target).opacity);
+      return opacity > 0 && opacity < 1;
+    });
+    const reachable = keys.filter((key,i) => key.contains(document.elementFromPoint(...centers[i]))).length;
+    theme.click();
+    return { fading, reachable, finish:document.documentElement.dataset.finish };
+  });
+  assert.deepEqual(duringFade, {fading:true, reachable:84, finish:'silver'});
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  assert.equal(await page.evaluate(() => navigator.hid.device.reportCount), 0);
   await q('#guide-demo').press('Enter');
   await q('#keyboard .key:focus').waitFor();
   assert.ok(await q('#pick-guide').isVisible());
@@ -1138,8 +1169,11 @@ try {
   await el('#assign-macro').click();
   assert.match(await el('#assignment-prompt').textContent(), /宏 3/);
   await go('test');
-  assert.equal(await el('#module-tabs').isVisible(), false);
+  assert.ok(await el('#module-tabs').isVisible());
+  assert.equal(await el('#module-tabs [aria-pressed=true]').count(), 0);
+  assert.equal(await el('#module-tabs [tabindex="0"]').getAttribute('data-view'), 'keymap');
   await el('#workbench').click();
+  assert.ok(await el('#module-tabs [data-view=keymap]:focus').isVisible());
   const ins = el('#keyboard [data-position="0,13"]');
   await ins.click();
   assert.ok(await el('#catalog button').filter({hasText: /^Home$/}).isVisible());

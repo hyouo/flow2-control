@@ -295,7 +295,7 @@ test('review can revert one macro without re-encoding the firmware bytes or losi
   api.previewChanges();
   assert.equal(get('onboard-count').textContent, '3');
   assert.equal(get('names-count').textContent, '1');
-  const revertFirst = (group) => get(group).children[0].querySelectorAll('button').find(button => button.title === '撤销此项修改').events.get('click')();
+  const revertFirst = (group) => get(group).children[0].querySelectorAll('button').find(button => button.title === '撤销此项更改').events.get('click')();
   revertFirst('other-changes');
   assert.deepEqual(macros.changedMacros(original, state.macroDraft, 16), [1]);
   assert.equal(macros.decodeMacros(state.macroDraft, 16)[1][0].value, 'two');
@@ -326,7 +326,7 @@ test('review leaves the draft intact when a restored macro would overflow the re
   api.previewChanges();
   const row = get('other-changes').children[0];
   assert.ok(row.querySelectorAll('details')[0].querySelectorAll('p')[0].textContent.includes(actions[0].value));
-  row.querySelectorAll('button').find(button => button.title === '撤销此项修改').events.get('click')();
+  row.querySelectorAll('button').find(button => button.title === '撤销此项更改').events.get('click')();
   assert.equal(get('review-error').hidden, false);
   assert.match(get('review-error').textContent, /空间不足/);
   assert.deepEqual(state.macroDraft, draft);

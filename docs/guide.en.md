@@ -1,6 +1,6 @@
 # FLOW2 Control guide
 
-[Open the configurator](https://hyouo.github.io/flow2-control/) · [Remap your first key](../README.en.md#configure-a-key) · [中文](guide.md)
+[Open the configurator](https://hyouo.github.io/flow2-control/) · [Remap your first key](../README.en.md#turn-ins-into-home) · [中文](guide.md)
 
 ## Select and search
 
